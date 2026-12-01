@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>胡志明市旅遊美食、咖啡館、按摩與夜生活指南</title>
+<style>
+  :root {
+    --primary: #1b4332;
+    --primary-light: #2d6a4f;
+    --accent: #d97706;
+    --bg: #f8fafc;
+    --card-bg: #ffffff;
+    --text: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  header {
+    background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 100%);
+    color: white;
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+  }
+  header h1 {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.5px;
+  }
+  header p {
+    font-size: 1rem;
+    opacity: 0.9;
+  }
+  .controls {
+    max-width: 1200px;
+    margin: 1.5rem auto 0;
+    padding: 0 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .filter-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .filter-btn {
+    background: white;
+    border: 1px solid var(--border);
+    padding: 0.5rem 1rem;
+    border-radius: 9999px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text);
+    font-weight: 500;
+  }
+  .filter-btn:hover {
+    border-color: var(--primary-light);
+    color: var(--primary);
+  }
+  .filter-btn.active {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+  }
+  .search-box {
+    flex: 1;
+    min-width: 240px;
+    max-width: 340px;
+  }
+  .search-box input {
+    width: 100%;
+    padding: 0.55rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 9999px;
+    font-size: 0.9rem;
+    outline: none;
+  }
+  .search-box input:focus {
+    border-color: var(--primary);
+  }
+  main {
+    max-width: 1200px;
+    margin: 1.5rem auto 3rem;
+    padding: 0 1.5rem;
+  }
+  .section-title {
+    font-size: 1.4rem;
+    color: var(--primary);
+    margin: 2rem 0 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--primary-light);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    gap: 1.25rem;
+  }
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 15px -3px rgba(0,0,0,0.08);
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+  .card-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .badge {
+    font-size: 0.75rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 6px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-cafe { background: #fef3c7; color: #92400e; }
+  .badge-food { background: #dcfce7; color: #166534; }
+  .badge-buffet { background: #dbeafe; color: #1e40af; }
+  .badge-spa { background: #f3e8ff; color: #6b21a8; }
+  .badge-nightlife { background: #fee2e2; color: #991b1b; }
+  .badge-other { background: #f1f5f9; color: #475569; }
+  .info-row {
+    font-size: 0.9rem;
+    margin-bottom: 0.45rem;
+    color: var(--text);
+  }
+  .info-label {
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-right: 0.25rem;
+  }
+  .menu-box {
+    background: #f8fafc;
+    border-radius: 8px;
+    padding: 0.75rem;
+    margin-top: 0.75rem;
+    font-size: 0.88rem;
+    border-left: 3px solid var(--primary-light);
+  }
+  .menu-box ul {
+    margin-left: 1.1rem;
+    margin-top: 0.25rem;
+  }
+  .menu-box li {
+    margin-bottom: 0.2rem;
+  }
+  .price-tag {
+    display: inline-block;
+    margin-top: 0.75rem;
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 0.95rem;
+  }
+  .map-link {
+    display: inline-block;
+    margin-top: 0.75rem;
+    font-size: 0.85rem;
+    color: var(--primary-light);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .map-link:hover {
+    text-decoration: underline;
+  }
+  .card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--border);
+    margin-top: 0.85rem;
+    padding-top: 0.5rem;
+  }
+  .note-banner {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    padding: 1rem 1.25rem;
+    border-radius: 10px;
+    margin-bottom: 1.5rem;
+    font-size: 0.9rem;
+  }
+  footer {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    border-top: 1px solid var(--border);
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🇻🇳 胡志明市旅遊完整店家總整理</h1>
+  <p>景觀咖啡廳 · 在地庶民美食 · 吃到飽與異國料理 · 越式洗頭按摩 · 夜生活會所</p>
+</header>
+
+<div class="controls">
+  <div class="filter-buttons">
+    <button class="filter-btn active" data-filter="all">全部店家 (30)</button>
+    <button class="filter-btn" data-filter="cafe">☕ 特色咖啡與飲品</button>
+    <button class="filter-btn" data-filter="food">🍜 在地小吃與餐廳</button>
+    <button class="filter-btn" data-filter="buffet">🦞 自助餐與異國料理</button>
+    <button class="filter-btn" data-filter="spa">💆 按摩洗頭與溫泉</button>
+    <button class="filter-btn" data-filter="nightlife">🍸 酒吧與夜生活 KTV</button>
+  </div>
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="搜尋店名、區域 (如 第一郡) 或菜色...">
+  </div>
+</div>
+
+<main>
+  <div class="note-banner">
+    💡 <strong>旅遊小提醒：</strong>胡志明市最佳旅遊季節為 <strong>12 月至次年 2 月</strong>（乾季且氣溫涼爽）。匯率估算約 1,000 VND ≈ 1.3 台幣；高級餐廳與夜生活場所帳單通常另加收 5% 服務費與 8%–10% 增值稅 (VAT)。
+  </div>
+
+  <div class="grid" id="cardsGrid">
+
+    <!-- 1. 特色咖啡與飲品 -->
+    <div class="card" data-category="cafe">
+      <div>
+        <div class="card-header">
+          <div class="card-title">Cái Tổ Chim（鳥巢花海水上咖啡）</div>
+          <span class="badge badge-cafe">景觀咖啡</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>141P Võ Nguyên Giáp, Phường Bình Trưng, TP. Thủ Đức</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>07:00 – 22:00</div>
+        <div class="menu-box">
+          <strong>特色與菜單：</strong>巨型鳥巢、粉色鮮花水池與透明小舟網美拍照熱點。提供水果茶、咖啡、氣泡飲與輕食甜點。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 門票含飲品：100,000 – 120,000 VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=141P+Vo+Nguyen+Giap+Thu+Duc+Ho+Chi+Minh" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="cafe">
+      <div>
+        <div class="card-header">
+          <div class="card-title">Thiên Cảnh Viên（天境園庭園咖啡）</div>
+          <span class="badge badge-cafe">景觀咖啡</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>283/2 Đ. Linh Đông, Phường Hiệp Bình, TP. Thủ Đức</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>07:00 – 23:00</div>
+        <div class="menu-box">
+          <strong>特色與菜單：</strong>古典歐式山莊建築與人造瀑布溪流。提供越南滴漏/蛋咖啡、果汁花茶，以及越式河粉、米線與簡餐。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 飲品 45k–75k / 餐點 50k–90k VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=283%2F2+Linh+Dong+Thu+Duc+Ho+Chi+Minh" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="cafe">
+      <div>
+        <div class="card-header">
+          <div class="card-title">Vườn Thiên Giới（天界之園瀑布咖啡）</div>
+          <span class="badge badge-cafe">景觀咖啡</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>80 Đường Số 36, Phường Linh Đông, TP. Thủ Đức</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>07:00 – 22:00</div>
+        <div class="menu-box">
+          <strong>特色與菜單：</strong>6.5 公尺大型室內人工瀑布與濃密熱帶雨林造景。採門票制含指定飲品一杯。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 成人 120,000 / 兒童 100,000 VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Vuon+Thien+Gioi+80+Duong+So+36+Thu+Duc" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="cafe">
+      <div>
+        <div class="card-header">
+          <div class="card-title">Country House Coffee（鄉村小屋）</div>
+          <span class="badge badge-cafe">景觀咖啡</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>18C Đ. Phan Văn Trị, Phường 10, Quận Gò Vấp</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>07:00 – 22:00</div>
+        <div class="menu-box">
+          <strong>特色與菜單：</strong>歐式城堡童話小鎮、花海拱門與造霧水池。供應咖啡、冰沙、鬆餅、義大利麵及越式套餐。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 飲品 40k–70k / 簡餐 60k–120k VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Country+House+Coffee+18C+Phan+Van+Tri+Go+Vap" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="cafe">
+      <div>
+        <div class="card-header">
+          <div class="card-title">Cafe Miền Thảo Mộc</div>
+          <span class="badge badge-cafe">景觀咖啡</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>554E Đ. Minh Phụng, Phường 9, Quận 11</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>07:00 – 22:30</div>
+        <div class="menu-box">
+          <strong>特色與菜單：</strong>市區大型自然系庭園咖啡，有流水石橋與錦鯉池。供應花草茶、冰沙、傳統咖啡與輕食。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 45,000 – 85,000 VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Cafe+Mien+Thao+Moc+554E+Minh+Phung+Quan+11" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="cafe">
+      <div>
+        <div class="card-header">
+          <div class="card-title">Tiệm Cà Phê Mê（泰迪熊咖啡館）</div>
+          <span class="badge badge-cafe">主題咖啡</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>672A50 Phan Văn Trị, Phường 10, Quận Gò Vấp</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>24 小時全天候營業</div>
+        <div class="menu-box">
+          <strong>特色與菜單：</strong>內外牆面裝飾超過 700 隻泰迪熊的熱門打卡店。提供滴漏咖啡、椰子咖啡、水果茶、冰沙與甜點。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 35,000 – 69,000 VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Tiem+Ca+Phe+Me+672A50+Phan+Van+Tri+Go+Vap" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="cafe">
+      <div>
+        <div class="card-header">
+          <div class="card-title">Little HaNoi Egg Coffee (Ky Con)</div>
+          <span class="badge badge-cafe">必喝蛋咖啡</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>167 Ký Con, Phường Nguyễn Thái Bình, Quận 1</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>07:00 – 21:30</div>
+        <div class="menu-box">
+          <strong>推薦菜單：</strong>招牌河內蛋咖啡（濃郁無腥味）、抹茶蛋咖啡、芒果烤吐司輕食。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 飲品 40k–55k / 吐司 45k–65k VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Little+HaNoi+Egg+Coffee+167+Ky+Con+Quan+1" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="cafe">
+      <div>
+        <div class="card-header">
+          <div class="card-title">018 COFFEE（特色泡泡咖啡）</div>
+          <span class="badge badge-cafe">街頭特色</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>Lô F, Chung cư Nguyễn Trãi, Phước Hưng, Phường 8, Quận 5</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>07:00 – 22:30</div>
+        <div class="menu-box">
+          <strong>特色與菜單：</strong>第五郡平價露天咖啡館。主打泡泡咖啡、滴漏/椰子咖啡、水蜜桃橙香香茅茶與現榨果汁。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 25,000 – 50,000 VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=018+Coffee+Phuoc+Hung+Quan+5+Ho+Chi+Minh" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="cafe">
+      <div>
+        <div class="card-header">
+          <div class="card-title">越式三大連鎖飲品（第一郡代表店）</div>
+          <span class="badge badge-cafe">連鎖手搖咖啡</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>
+          • <strong>Phúc Long：</strong>42A Phạm Hồng Thái, Q.1<br>
+          • <strong>Cộng Cà Phê：</strong>93 Yersin, Q.1<br>
+          • <strong>Highlands Coffee：</strong>71 Lý Tự Trọng, Q.1
+        </div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>07:00 – 22:30 / 23:00</div>
+        <div class="menu-box">
+          <strong>必點招牌：</strong>福隆奶茶與水蜜桃茶 (Phúc Long)、越共椰子冰沙咖啡 (Cộng)、滴漏咖啡與蓮子茶 (Highlands)。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 35,000 – 75,000 VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=42A+Pham+Hong+Thai+Quan+1+Ho+Chi+Minh" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <!-- 2. 在地小吃與餐廳 -->
+    <div class="card" data-category="food">
+      <div>
+        <div class="card-header">
+          <div class="card-title">Bò Né Bà Nủi（鐵板牛排煎蛋老店）</div>
+          <span class="badge badge-food">排隊名店</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>94 Nguyễn Thái Bình, Phường Nguyễn Thái Bình, Quận 1</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>07:00 – 22:30</div>
+        <div class="menu-box">
+          <strong>菜單與價目：</strong>
+          <ul>
+            <li>特製招牌鐵板牛排 (Đặc Biệt)：75,000 VND</li>
+            <li>什錦鐵板牛排 (Thập Cẩm)：65,000 VND</li>
+            <li>起司鐵板牛排 (Phô Mai)：55,000 VND</li>
+            <li>標準雙蛋鐵板牛排 (Ốp La)：45,000 VND</li>
+            <li>附酥脆法國麵包；炸薯條 25k / 冰茶 5k VND</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 45,000 – 75,000 VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Bo+Ne+Ba+Nui+94+Nguyen+Thai+Binh+Quan+1" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="food">
+      <div>
+        <div class="card-header">
+          <div class="card-title">Phở Gà Bò Hương Bình（雞肉/牛肉河粉）</div>
+          <span class="badge badge-food">粉紅教堂周邊</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>148 Võ Thị Sáu, Phường 8, Quận 3（近粉紅教堂）</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>06:30 – 21:00</div>
+        <div class="menu-box">
+          <strong>推薦菜單：</strong>湯頭鮮甜清澈的雞肉河粉 (Phở Gà)、牛肉河粉 (Phở Bò) 及綜合大碗河粉。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 55,000 – 90,000 VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Pho+Ga+Bo+Huong+Binh+148+Vo+Thi+Sau+Quan+3" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="food">
+      <div>
+        <div class="card-header">
+          <div class="card-title">Bánh Canh Cua Bà Ba（平民螃蟹米粉）</div>
+          <span class="badge badge-food">第五郡小吃</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>84/6 Nguyễn Biểu, Phường 1, Quận 5</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>08:00 – 20:00（農曆初一、十五公休）</div>
+        <div class="menu-box">
+          <strong>推薦菜單：</strong>湯頭濃郁的蟹肉粗米粉，配料含蟹肉、蝦子、豬血、鵪鶉蛋、自製蟹丸。另有 2–3 人份超澎湃螃蟹鍋。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 單碗 40k–55k / 螃蟹鍋 92k–100k VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Banh+Canh+Cua+Ba+Ba+84%2F6+Nguyen+Bieu+Quan+5" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="food">
+      <div>
+        <div class="card-header">
+          <div class="card-title">Bánh Canh Cua 87（蟹肉粗米粉）</div>
+          <span class="badge badge-food">第一郡午餐</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>87 Trần Khắc Chân, Phường Tân Định, Quận 1</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>07:00 – 21:00</div>
+        <div class="menu-box">
+          <strong>推薦菜單：</strong>鄰近粉紅教堂與新定市場，主打滑順粗麵條搭配手剝蟹肉、鮮蝦與豬腳大骨濃湯。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 45,000 – 70,000 VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Banh+Canh+Cua+87+Tran+Khac+Chan+Quan+1" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="food">
+      <div>
+        <div class="card-header">
+          <div class="card-title">Cơm Tấm Ba Ghiền（米其林推薦碎米飯）</div>
+          <span class="badge badge-food">米其林必比登</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>84 Đặng Văn Ngữ, Phường 10, Quận Phú Nhuận</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>07:30 – 20:30</div>
+        <div class="menu-box">
+          <strong>推薦菜單：</strong>巨無霸炭火烤豬排飯、豬皮絲、蒸蛋餅與太陽蛋。（第一郡市區可選連鎖 Cơm Tấm Phúc Lộc Thọ，約 40k–70k）
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 70,000 – 95,000 VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Com+Tam+Ba+Ghien+84+Dang+Van+Ngu+Phu+Nhuan" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="food">
+      <div>
+        <div class="card-header">
+          <div class="card-title">Hủ Tiếu Nam Vang Nhân Quán（南越粿條）</div>
+          <span class="badge badge-food">老字號麵食</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>72 Nguyễn Thượng Hiền, Phường 5, Quận 3</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>06:00 – 23:00</div>
+        <div class="menu-box">
+          <strong>推薦菜單：</strong>豬骨與乾魷魚熬製清甜湯頭，含鮮蝦、豬肉片、豬肝、肉末與鵪鶉蛋，可選湯麵或乾拌麵。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 55,000 – 85,000 VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Hu+Tieu+Nam+Vang+Nhan+Quan+72+Nguyen+Thuong+Hien" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="food">
+      <div>
+        <div class="card-header">
+          <div class="card-title">Bánh Mì Huỳnh Hoa（巨無霸法國麵包）</div>
+          <span class="badge badge-food">人氣外帶</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>26 Lê Thị Riêng, Phường Phạm Ngũ Lão, Quận 1</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>06:00 – 22:00</div>
+        <div class="menu-box">
+          <strong>推薦菜單：</strong>塞滿多種越式火腿、烤肉、自製肝醬與肉鬆的超厚實法國麵包，建議兩人分食。（平價街邊攤約 25k–35k）
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 約 73,000 VND / 份</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Banh+Mi+Huynh+Hoa+26+Le+Thi+Rieng+Quan+1" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <!-- 3. 自助餐與異國料理 -->
+    <div class="card" data-category="buffet">
+      <div>
+        <div class="card-header">
+          <div class="card-title">Ola Hale - Restaurant & Bar</div>
+          <span class="badge badge-buffet">粉紅教堂觀景</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>270 Hai Bà Trưng, Phường Tân Định, Quận 1（正對粉紅教堂）</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>08:30 – 20:00</div>
+        <div class="menu-box">
+          <strong>特色與菜單：</strong>直面粉紅教堂最佳拍攝視角。融合夏威夷與越式風味，供應生魚飯 (Poke Bowl)、漢堡排餐、咖啡與果茶。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 飲品 75k–130k / 主餐 150k–380k VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Ola+Hale+270+Hai+Ba+Trung+Quan+1" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="buffet">
+      <div>
+        <div class="card-header">
+          <div class="card-title">Chài Village（阮惠步行街海鮮吃到飽）</div>
+          <span class="badge badge-buffet">海鮮自助餐</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>Lầu 5, Saigon Garden, 99 Nguyễn Huệ, Quận 1</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>10:30 – 23:30</div>
+        <div class="menu-box">
+          <strong>菜單內容：</strong>海葡萄/鯡魚子沙拉、鹹蛋黃奶油炒烏賊嘴、香茅/冬蔭功蒸貝類、起司烤淡菜、多款醬燒牛排、海鮮野菇火鍋。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 吃到飽 789,000 VND+ / 人</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Chai+Village+99+Nguyen+Hue+Quan+1" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="buffet">
+      <div>
+        <div class="card-header">
+          <div class="card-title">帆船酒店 Nineteen Buffet (Caravelle)</div>
+          <span class="badge badge-buffet">五星海鮮 Buffet</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>19-23 Công trường Lam Sơn, Phường Bến Nghé, Quận 1</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>早餐 06:00–10:30 / 午 12:00–15:00 / 晚 17:45–22:00</div>
+        <div class="menu-box">
+          <strong>菜單內容：</strong>波士頓龍蝦、松葉蟹腳、生蠔刺身、現切熟成牛排與法式甜點。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 晚餐 1,589,000++ / 週日早午餐 1,618,000++ VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Caravelle+Saigon+19+Cong+Truong+Lam+Son+Quan+1" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="buffet">
+      <div>
+        <div class="card-header">
+          <div class="card-title">Buffet Poseidon SC VivoCity</div>
+          <span class="badge badge-buffet">平價海鮮燒烤</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>Tầng 4, SC VivoCity, 1058 Nguyễn Văn Linh, Quận 7</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>午餐 11:00–14:00 / 晚餐 17:30–22:00</div>
+        <div class="menu-box">
+          <strong>菜單內容：</strong>百種海鮮（螃蟹、大蝦、生蠔、螺類）、現烤肉串、日式壽司、火鍋與甜點冰品吧。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 平日午 388,000 / 晚餐及假日 428k–458k VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Buffet+Poseidon+SC+VivoCity+Quan+7" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="buffet">
+      <div>
+        <div class="card-header">
+          <div class="card-title">Lüne Modern French Cuisine</div>
+          <span class="badge badge-buffet">米其林推薦法餐</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>17/14 Đ. Lê Thánh Tôn, Phường Bến Nghé, Quận 1</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>11:30–14:00 / 17:00–22:30（週日公休）</div>
+        <div class="menu-box">
+          <strong>午間套餐 (Lunch Set)：</strong>2 道菜 350,000 VND、3 道菜 450,000 VND、3 道菜含螃蟹特色套餐 600,000 VND（稅與服務費另計）。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 午間套餐 350,000 – 600,000 VND+</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Lune+17%2F14+Le+Thanh+Ton+Quan+1" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="buffet">
+      <div>
+        <div class="card-header">
+          <div class="card-title">Pizza 4P’s Le Thanh Ton（日僑區創始店）</div>
+          <span class="badge badge-buffet">必吃窯烤披薩</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>Hẻm 8/15 Lê Thánh Tôn, Phường Bến Nghé, Quận 1</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>11:00 – 23:00（務必提前線上訂位）</div>
+        <div class="menu-box">
+          <strong>必點推薦：</strong>自製新鮮起司雙拼披薩（六種起司加辣油與蜂蜜、布拉塔起司火腿）、蟹肉奶油義大利麵。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 披薩 170k–390k / 人均 350k–550k VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Pizza+4Ps+8%2F15+Le+Thanh+Ton+Quan+1" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="buffet">
+      <div>
+        <div class="card-header">
+          <div class="card-title">鴉片工廠 The Refinery（古蹟法式餐酒）</div>
+          <span class="badge badge-buffet">高 CP 值法餐</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>74 Hai Bà Trưng, Phường Bến Nghé, Quận 1</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>11:00 – 23:00</div>
+        <div class="menu-box">
+          <strong>推薦菜單：</strong>海鮮燉飯、油封鴨腿、酪梨海鮮沙拉、羊奶起司義大利麵。（網友提醒鴨胸與薯條較普通）
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 午間套餐 260k–320k / 主菜 280k–520k VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=The+Refinery+74+Hai+Ba+Trung+Quan+1" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <!-- 4. 按摩洗頭與溫泉 -->
+    <div class="card" data-category="spa">
+      <div>
+        <div class="card-header">
+          <div class="card-title">KING ROYAL Barbershop（君王者日式洗頭）</div>
+          <span class="badge badge-spa">越式洗頭 SPA</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>145 Nguyễn Thái Bình, Phường Nguyễn Thái Bình, Quận 1</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>08:00 – 22:30</div>
+        <div class="menu-box">
+          <strong>服務套餐：</strong>草本泡腳、洗臉敷臉、專業采耳、頭皮洗髮與全身按摩（90 分鐘）。另有雙人四手按摩套餐。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 90分標準 700k–800k / 四手 1.2M–1.6M VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=King+Royal+Barbershop+145+Nguyen+Thai+Binh+Quan+1" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="spa">
+      <div>
+        <div class="card-header">
+          <div class="card-title">Kiều Trinh Foot Massage</div>
+          <span class="badge badge-spa">養生按摩會館</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>34-36 Đinh Tiên Hoàng, Phường Đa Kao, Quận 1</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>10:00 – 23:00</div>
+        <div class="menu-box">
+          <strong>服務內容：</strong>足部穴位按摩、草本泡腳、越式/泰式指壓、精油熱石按摩與蒸氣桑拿養生套餐（小費另計）。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 基礎 350k–600k / 全套 VIP 700k–1.05M VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Kieu+Trinh+Foot+Massage+34+Dinh+Tien+Hoang+Quan+1" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="spa">
+      <div>
+        <div class="card-header">
+          <div class="card-title">WIN ROYAL SPA & WIN BARBERSHOP</div>
+          <span class="badge badge-spa">洗頭與全身按摩</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>46-48 Lê Thị Riêng, Phường Bến Thành, Quận 1</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>09:00 – 22:00</div>
+        <div class="menu-box">
+          <strong>服務套餐：</strong>左店為皇家越式全身/熱石按摩與桑拿（90 分鐘約 600k）；右店為雙人四手皇家洗頭、采耳與修容（90 分鐘約 900k）。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 單人 VIP 600,000 / 雙人四手 900,000 VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=48+Le+Thi+Rieng+Ben+Thanh+Quan+1" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="spa">
+      <div>
+        <div class="card-header">
+          <div class="card-title">WAV Private Onsen & Spa（24H 私人湯屋）</div>
+          <span class="badge badge-spa">日式私人溫泉</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>40 Hai Bà Trưng, Phường Bến Nghé, Quận 1</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>24 小時全天候開放（線上預訂 QR 碼入場）</div>
+        <div class="menu-box">
+          <strong>設施特色：</strong>100% 獨立私密包廂（可容納 2–6 人），內含日式溫泉池、冷水浴、蒸氣桑拿、沙發床與藍芽音響。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 雙人 Enra 房 72 USD / 2 小時（約 180 萬 VND）</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=WAV+Private+Onsen+40+Hai+Ba+Trung+Quan+1" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <!-- 5. 酒吧與夜生活 KTV -->
+    <div class="card" data-category="nightlife">
+      <div>
+        <div class="card-header">
+          <div class="card-title">303 Garden Station（露天音樂啤酒花園）</div>
+          <span class="badge badge-nightlife">Beer Garden</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>303 Phạm Văn Đồng, Phường 1, Quận Gò Vấp</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>16:00 – 00:00</div>
+        <div class="menu-box">
+          <strong>特色與菜單：</strong>結合現場 DJ 演出與露天熱鬧氛圍。提供生啤/塔裝啤酒（350k–550k）、椒鹽烤豬肋排與香茅烤海鮮。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 人均約 250,000 – 450,000 VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=303+Garden+Station+Pham+Van+Dong+Go+Vap" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="nightlife">
+      <div>
+        <div class="card-header">
+          <div class="card-title">Empire Club Saigon（第一郡大型夜店）</div>
+          <span class="badge badge-nightlife">夜店 Nightclub</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>Số 8 Nguyễn Văn Tráng, Phường Bến Thành, Quận 1</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>20:00 – 04:00</div>
+        <div class="menu-box">
+          <strong>消費低消：</strong>散客站桌低消約 1.5M–3M VND；標準 VIP 沙發卡座約 5M–9M VND；VVIP 中央舞台卡座約 12M–25M+ VND。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 站桌 1.5M 起 / VIP 卡座 5M+ VND</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Empire+Club+8+Nguyen+Van+Trang+Quan+1" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="nightlife">
+      <div>
+        <div class="card-header">
+          <div class="card-title">NOX7 Bistro（第五郡主題餐酒 KTV）</div>
+          <span class="badge badge-nightlife">餐酒會所 KTV</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>7 Nguyễn Chí Thanh, Phường An Đông (P.9), Quận 5</div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>17:00 – 02:00</div>
+        <div class="menu-box">
+          <strong>消費結構：</strong>包廂依人數 900k–1.8M VND/小時；綜合中式熱炒套餐 1,990,000 VND；媽咪服務費 1.5M、服務生 500k–800k（小費另計）。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 包廂 900k–1.8M / 小時（酒水小費另計）</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=7+Nguyen+Chi+Thanh+Quan+5+Ho+Chi+Minh" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+    <div class="card" data-category="nightlife">
+      <div>
+        <div class="card-header">
+          <div class="card-title">市中心五大知名 KTV 會所總覽</div>
+          <span class="badge badge-nightlife">KTV 會所</span>
+        </div>
+        <div class="info-row"><span class="info-label">📍 地址：</span>
+          • <strong>Atlantis (亞特蘭蒂斯)：</strong>59 Nguyễn Thị Minh Khai, Q.1<br>
+          • <strong>Matrix (黑客帝國)：</strong>144 Trần Hưng Đạo, Q.1<br>
+          • <strong>Trùng Dương (宙王閣)：</strong>170-174 Nguyễn Trãi, Q.1<br>
+          • <strong>Long Vương (龍宮)：</strong>173 Nguyễn Phước Nguyên, Q.3<br>
+          • <strong>Linh Cherry：</strong>22-24 Lê Anh Xuân, Q.1 (⚠️ 近期曾公告暫停整改，出發前請先確認)
+        </div>
+        <div class="info-row"><span class="info-label">⏰ 營業：</span>約 18:30 / 19:00 – 02:00</div>
+        <div class="menu-box">
+          <strong>消費參考：</strong>包廂費約 400k–1.5M VND/小時，酒水套餐低消約 3M–10M VND（媽咪及坐檯小費另計，規則變動快建議現場先確認）。
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="price-tag">💰 包廂 400k–1.5M/hr + 低消 3M 起</span>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=59+Nguyen+Thi+Minh+Khai+Quan+1+Ho+Chi+Minh" target="_blank">Google 地圖 ↗</a>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer>
+  <p>資料整理自對話紀錄 · 實際營業時間、菜單與收費標準請以各店家現場及官方最新公告為準。</p>
+</footer>
+
+<script>
+  const filterBtns = document.querySelectorAll('.filter-btn');
+  const cards = document.querySelectorAll('.card');
+  const searchInput = document.getElementById('searchInput');
+
+  let currentCategory = 'all';
+
+  function filterCards() {
+    const query = searchInput.value.toLowerCase().trim();
+    cards.forEach(card => {
+      const category = card.getAttribute('data-category');
+      const text = card.innerText.toLowerCase();
+      const matchesCategory = (currentCategory === 'all' || category === currentCategory);
+      const matchesSearch = text.includes(query);
+      if (matchesCategory && matchesSearch) {
+        card.classList.remove('hidden');
+      } else {
+        card.classList.add('hidden');
+      }
+    });
+  }
+
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      filterBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentCategory = btn.getAttribute('data-filter');
+      filterCards();
+    });
+  });
+
+  searchInput.addEventListener('input', filterCards);
+</script>
+
+</body>
+</html>
