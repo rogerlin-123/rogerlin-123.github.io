@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOP — 喚醒 172.31.65.3 SOP</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --text:#e2e8f0; --accent:#38bdf8; --warn:#fbbf24; --ok:#34d399; --muted:#94a3b8; }
+  * { box-sizing:border-box; }
+  body { font-family:'Microsoft JhengHei','Segoe UI',sans-serif; line-height:1.7; max-width:860px; margin:0 auto; padding:24px; background:var(--bg); color:var(--text); }
+  h1 { color:var(--accent); font-size:1.6rem; border-bottom:2px solid var(--accent); padding-bottom:8px; }
+  h2 { color:var(--ok); font-size:1.2rem; margin-top:2rem; border-left:4px solid var(--ok); padding-left:10px; }
+  h3 { color:var(--warn); font-size:1rem; }
+  pre, code { font-family:'Consolas','Courier New',monospace; font-size:0.88rem; background:#0b1120; border-radius:6px; padding:2px 6px; color:#7dd3fc; }
+  pre { display:block; padding:14px; margin:10px 0; border-left:4px solid var(--accent); overflow-x:auto; background:#0b1120; }
+  .card { background:var(--card); border-radius:12px; padding:18px 20px; margin:14px 0; border:1px solid #334155; }
+  .step { counter-increment:step; padding:12px 16px; margin:10px 0; background:var(--card); border-radius:8px; border-left:4px solid var(--accent); }
+  .step::before { content:"步驟 " counter(step) ". "; color:var(--accent); font-weight:bold; }
+  .warn-card { border-left-color:var(--warn); }
+  .ok { color:var(--ok); }
+  .q { color:#fca5a5; }
+  ol.list { padding-left:22px; }
+  ol.list li { margin:6px 0; }
+  .small { color:var(--muted); font-size:0.85rem; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:10px; font-size:0.75rem; font-weight:bold; }
+  .tag-home { background:#1e3a5f; color:#7dd3fc; }
+  .tag-office { background:#3b2a1a; color:#fbbf24; }
+  .footer { margin-top:2rem; padding-top:14px; border-top:1px solid #334155; color:var(--muted); font-size:0.8rem; text-align:center; }
+</style>
+</head>
+<body>
+
+<h1>📋 SOP — 喚醒 172.31.65.3</h1>
+<p class="small">文件版本：2026-12-02　　適用主機：172.31.65.2（ubuntu652）　　目標：<b>172.31.65.3</b>（Win11_653，公司網段）</p>
+
+<div class="card">
+  <h3>🎯 這個 SOP 解什麼問題？</h3>
+  <p>你手上有兩台 PC：</p>
+  <ol>
+    <li><b>10.3.3.1</b> ＋ <b>172.31.65.3</b> — <b>兩台不同的實體 PC</b>（有意設定相同的 MAC <code>a0:36:bc:57:46:3e</code>）</li>
+    <li><span class="tag tag-home">Home</span> 10.3.3.1 — 家聯網段 10.3.3.0/24（經 FG50E-Home）</li>
+    <li><span class="tag tag-office">Office</span> 172.31.65.3 — 公司網段 172.31.65.0/24（經 FG60D「Roger-FG60D」隧道）</li>
+  </ol>
+  <p>用同一份喚醒設定（相同 MAC）喚醒本機網段的目標機。<b>不要跨網段喚醒</b>。</p>
+</div>
+
+<h2>一、前置條件</h2>
+<div class="card">
+  <ol class="list">
+    <li>172.31.65.2（ubuntu652）正常運作、網路可達，可以 SSH 登入（<code>ssh roger@172.31.65.2</code>）</li>
+    <li>目標 172.31.65.3 的機器 BIOS/網卡已啟用 <b>Wake-on-LAN（WoL）</b></li>
+    <li>網卡 NIC 具備 magic packet 監聽能力（通常 PC 開機時才有）</li>
+    <li>本機 ubuntu652 本身必須是開機狀態（不能依賴它關機後自我喚醒）</li>
+  </ol>
+</div>
+
+<h2>二、SOP 步驟</h2>
+<p>以下所有指令都是 <b>SSH 登入 172.31.65.2（ubuntu652）之後在其上執行</b>，不是在 Windows 本機執行。</p>
+
+<div class="step">
+  <p><b>SSH 連線</b></p>
+  <pre>ssh roger@172.31.65.2</pre>
+</div>
+
+<div class="step">
+  <p><b>執行喚醒腳本</b></p>
+  <p>腳本位於 <code>~/bin/wol-17231653.sh</code>，內容為對 172.31.65.3 的 unicast 與 172.31.65.255 的 broadcast 各連發 10 發 UDP/9 magic packet：</p>
+  <pre>~/bin/wol-17231653.sh</pre>
+</div>
+
+<div class="step">
+  <p><b>等待開機</b></p>
+  <p>機器開機通常需要 30–90 秒（SSD 開模的機器通常 20–30 秒，傳統 HDD 可能 1–2 分鐘），建議 <b>等 30–60 秒</b>。</p>
+</div>
+
+<div class="step">
+  <p><b>驗證喚醒</b></p>
+  <pre># 方法 A：檢查網路層（RDP 埠 3389）
+nc -zv 172.31.65.3 3389
+
+# 方法 B：telnet
+telnet 172.31.65.3 3389
+
+# 方法 C：ping（ICMP 被 Windows 預設關閉，連通不代表通）
+ping -c4 -W2 172.31.65.3</pre>
+  <p class="small">注意：Windows 防火牆預設關閉 ICMP，ping 常是百分之百丟包，<b>請以 RDP 3389 埠 OPEN 判定喚醒成功</b>。</p>
+</div>
+
+<h2>三、為什麼 172.31.65.3 不需要靜態 ARP？</h2>
+<div class="card">
+  <div class="warn-card" style="border-left-color:var(--warn)">
+    <h3>與 10.3.3.1 不同</h3>
+    <p><b>10.3.3.1</b>（家聯網段）需要 FG50E 做靜態 ARP，因為：</p>
+    <ul>
+      <li>10.3.3.1 在另一網段（10.3.3.0/24），不在 ubuntu652 的直接 L2 廣播域</li>
+      <li>ubuntu652 → FG50E → IPSec → 10.3.3.1（L3 路由），FG 預設不 forward broadcast</li>
+      <li>FG 關機後 ARP 快取過期且無回應，unicast 封包會卡在 ARP 解析階段</li>
+      <li>因此要 <b>FG50E 的靜態 ARP</b>（lan / 10.3.3.1 / MAC）——<b>不是 ubuntu652 的</b></li>
+    </ul>
+    <p><b>172.31.65.3</b>（公司網段）不需要：</p>
+    <ul>
+      <li>172.31.65.3 與 ubuntu652 <b>在同一 L2 廣播域</b>（172.31.65.0/24）</li>
+      <li>BROADCAST magic packet（172.31.65.255）<b>不需要 ARP 解析</b>——L2 封包直接送出</li>
+      <li>UNICAST（172.31.65.3）需要 ARP 解析；當機器關機時 kernel ARP 會回 DELAY，UNICAST 會失敗，但 <b>BROADCAST 路徑仍然正常</b></li>
+    </ul>
+    <p class="small">✅ 結論：ubuntu652 不需要為 172.31.65.3 設定任何靜態 ARP。</p>
+  </div>
+</div>
+
+<h2>四、驗證腳本本身（可選）</h2>
+<p>確認喚醒腳本在 ubuntu652 上存在且可執行：</p>
+<pre>ls -la ~/bin/wol-17231653.sh
+~/bin/wol-17231653.sh --help   # 或只給空行以觀察輸出</pre>
+<p class="small">成功的輸出應類似：<code>wol-17231653: 已對 172.31.65.3 / 172.31.65.255 各連發 10 發 magic packet (UDP/9)</code></p>
+
+<h2>五、SOP 速查</h2>
+<pre>ssh roger@172.31.65.2
+~/bin/wol-17231653.sh
+# 等 30–60 秒
+nc -zv 172.31.65.3 3389   # 成功 → 喚醒成功</pre>
+
+<h2>六、常見問題</h2>
+<div class="card">
+  <h3>Q1：RDP 3389 還是關閉？ ping 也是丟包</h3>
+  <ul>
+    <li>可能：網卡沒支援 WoL，BIOS 沒開，或網卡進了低功耗模式而非待機狀態</li>
+    <li>確認：機器電源燈是否在（沒開機狀態才需要喚醒）</li>
+    <li><b>不確定是否生效</b> — 請直接到機器本體確認 BIOS 設定（Power On by PCI-E Wakeup / Wake on LAN）</li>
+  </ul>
+</div>
+<div class="card">
+  <h3>Q2：RDP 3389 開啟，但 ping 100% 丟包</h3>
+  <ul>
+    <li>正常——Windows 預設關 ICMP，ping 常失敗，不要當成喚醒失敗的指標</li>
+    <li>以 3389 埠 OPEN 來算喚醒成功</li>
+  </ul>
+</div>
+<div class="card">
+  <h3>Q3：這會不會意外喚醒 10.3.3.1？</h3>
+  <ul>
+    <li>不會——BROADCAST 172.31.65.255 只在自己網段（172.31.65.0/24）內投遞</li>
+    <li>unicast 172.31.65.3 也是公司網段，不會穿越 IPSec 到家聯網段</li>
+  </ul>
+</div>
+<div class="card">
+  <h3>Q4：能否同時喚醒 10.3.3.1 與 172.31.65.3？</h3>
+  <ul>
+    <li>不能「一次發出跨網段」——同一 MAC 但兩個網段，分開送</li>
+    <li>Home 側：<code>~/bin/wol-10331.sh</code>（含 unicast + broadcast 10.3.3.x）</li>
+    <li>Office 側：<code>~/bin/wol-17231653.sh</code>（含 unicast + broadcast 172.31.65.x）</li>
+    <li>兩個腳本都在 ubuntu652 上，<b>分開執行即可</b>，不會互相干擾</li>
+  </ul>
+</div>
+
+<div class="footer">
+  SOP — 喚醒 172.31.65.3 &nbsp;·&nbsp; 本文不含密碼 / 憑證 &nbsp;·&nbsp; 僅供 172.31.65.0/24 網段內使用
+</div>
+
+</body>
+</html>
