@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VLAN 865 (V65-Console) 實體接線與 VSTP 拓撲圖</title>
+  <style>
+    :root {
+      --bg-primary: #0b1120;
+      --bg-secondary: #111827;
+      --bg-card: #1e293b;
+      --bg-card-hover: #263449;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --border-color: #334155;
+      --accent-blue: #38bdf8;
+      --accent-green: #22c55e;
+      --accent-red: #ef4444;
+      --accent-amber: #f59e0b;
+      --accent-purple: #a855f7;
+      --zone-tp: rgba(56, 189, 248, 0.05);
+      --zone-tp-border: rgba(56, 189, 248, 0.28);
+      --node-fill: #172033;
+      --node-root-fill: #1e293b;
+      --pill-fill: #0f172a;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+    }
+    [data-theme="light"] {
+      --bg-primary: #f8fafc;
+      --bg-secondary: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-color: #cbd5e1;
+      --accent-blue: #0284c7;
+      --accent-green: #16a34a;
+      --accent-red: #dc2626;
+      --accent-amber: #d97706;
+      --accent-purple: #7e22ce;
+      --zone-tp: rgba(2, 132, 199, 0.05);
+      --zone-tp-border: rgba(2, 132, 199, 0.35);
+      --node-fill: #ffffff;
+      --node-root-fill: #fffbeb;
+      --pill-fill: #f1f5f9;
+      --shadow: 0 6px 20px -4px rgba(15, 23, 42, 0.1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
+      background: var(--bg-primary); color: var(--text-primary);
+      line-height: 1.55; padding: 22px; transition: background 0.25s, color 0.25s;
+    }
+    .container { max-width: 1420px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 14px; background: var(--bg-secondary); border: 1px solid var(--border-color);
+      border-radius: 14px; padding: 18px 24px; margin-bottom: 18px; box-shadow: var(--shadow);
+    }
+    .title-group h1 { font-size: 1.4rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .badge-vlan {
+      background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff;
+      font-size: 0.8rem; padding: 3px 10px; border-radius: 999px; font-weight: 600;
+    }
+    .title-group p { color: var(--text-secondary); font-size: 0.88rem; margin-top: 4px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; }
+    button {
+      background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color);
+      padding: 8px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 600;
+      cursor: pointer; transition: all 0.18s ease;
+    }
+    button:hover { background: var(--bg-card-hover); border-color: var(--accent-blue); }
+    button.active { background: rgba(56, 189, 248, 0.16); border-color: var(--accent-blue); color: var(--accent-blue); }
+    .legend-bar {
+      display: flex; flex-wrap: wrap; gap: 18px; align-items: center;
+      background: var(--bg-secondary); border: 1px solid var(--border-color);
+      border-radius: 12px; padding: 11px 20px; margin-bottom: 18px;
+      font-size: 0.83rem; color: var(--text-secondary);
+    }
+    .legend-item { display: flex; align-items: center; gap: 7px; }
+    .line-sample { width: 26px; height: 3px; border-radius: 2px; }
+    .line-fwd { background: var(--accent-green); }
+    .line-block { background: repeating-linear-gradient(90deg, var(--accent-red) 0, var(--accent-red) 6px, transparent 6px, transparent 10px); }
+    .line-dis { background: repeating-linear-gradient(90deg, var(--text-muted) 0, var(--text-muted) 5px, transparent 5px, transparent 9px); }
+    .line-flow { background: var(--accent-amber); height: 4px; }
+    .dot-root { width: 12px; height: 12px; border-radius: 3px; background: var(--accent-amber); display: inline-block; }
+    .workspace { display: grid; grid-template-columns: 1fr 340px; gap: 18px; margin-bottom: 22px; }
+    @media (max-width: 1150px) { .workspace { grid-template-columns: 1fr; } }
+    .diagram-card {
+      background: var(--bg-secondary); border: 1px solid var(--border-color);
+      border-radius: 14px; padding: 14px; box-shadow: var(--shadow); overflow-x: auto;
+    }
+    svg#topology-svg { width: 100%; min-width: 900px; height: auto; display: block; }
+    .node-group, .link-group { cursor: pointer; }
+    .node-group:hover rect.node-box { stroke-width: 2.8px; filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.35)); }
+    .node-group.selected rect.node-box { stroke: var(--accent-blue) !important; stroke-width: 3px; }
+    .link-group:hover line.link-line, .link-group:hover path.link-line { stroke-width: 4.5px; }
+    .flow-overlay { opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+    .flow-overlay.visible { opacity: 1; }
+    .flow-path {
+      fill: none; stroke: var(--accent-amber); stroke-width: 4.5; stroke-linecap: round;
+      stroke-dasharray: 12 10; animation: dash 1.1s linear infinite;
+    }
+    @keyframes dash { to { stroke-dashoffset: -22; } }
+    .inspector-card {
+      background: var(--bg-secondary); border: 1px solid var(--border-color);
+      border-radius: 14px; padding: 18px; box-shadow: var(--shadow); height: fit-content;
+    }
+    .inspector-header { border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 12px; }
+    .inspector-tag { font-size: 0.75rem; font-weight: 700; color: var(--accent-blue); text-transform: uppercase; }
+    .inspector-title { font-size: 1.12rem; font-weight: 700; margin-top: 3px; }
+    .kv-list { display: flex; flex-direction: column; gap: 9px; }
+    .kv-item { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 9px 12px; }
+    .kv-label { font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 2px; }
+    .kv-value { font-size: 0.83rem; font-weight: 600; font-family: Consolas, monospace; white-space: pre-line; }
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 18px; }
+    .panel {
+      background: var(--bg-secondary); border: 1px solid var(--border-color);
+      border-radius: 14px; padding: 18px 22px; box-shadow: var(--shadow); margin-bottom: 18px;
+    }
+    .panel h2 { font-size: 1.05rem; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border-color); vertical-align: top; }
+    th { color: var(--text-secondary); background: rgba(148, 163, 184, 0.06); }
+    code { font-family: Consolas, monospace; background: rgba(148, 163, 184, 0.15); padding: 1px 5px; border-radius: 4px; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
+    .pill-fwd { background: rgba(34, 197, 94, 0.16); color: var(--accent-green); }
+    .pill-blk { background: rgba(239, 68, 68, 0.16); color: var(--accent-red); }
+    .pill-dis { background: rgba(100, 116, 139, 0.2); color: var(--text-secondary); }
+    ul.findings { padding-left: 18px; font-size: 0.86rem; display: flex; flex-direction: column; gap: 8px; }
+    @media print { .controls, .inspector-card { display: none; } .workspace { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>
+          <span>VLAN 865 (V65-Console) 實體接線與 VSTP 拓撲圖</span>
+          <span class="badge-vlan">10.80.65.0/24｜台北機房</span>
+        </h1>
+        <p>依據 EX9214、EX3400-VC Config、MAC Table 與 LLDP 交叉核對還原（含 VSTP Root/Block 位置與 L3 Gateway 走向）</p>
+      </div>
+      <div class="controls">
+        <button id="btn-flow" class="active" onclick="toggleFlow()">⇄ 顯示實際 L2/L3 主流量路徑</button>
+        <button onclick="toggleTheme()">☀/☾ 切換深淺主題</button>
+        <button onclick="window.print()">🖨 列印 / 存為 PDF</button>
+      </div>
+    </header>
+
+    <div class="legend-bar">
+      <div class="legend-item"><span class="dot-root"></span> <strong>VSTP Root Bridge</strong> (BD25, Prio 8k)</div>
+      <div class="legend-item"><span class="line-sample line-fwd"></span> <strong>STP Forwarding</strong> (RP / DP)</div>
+      <div class="legend-item"><span class="line-sample line-block"></span> <strong>STP Blocked</strong> (Alternate Port)</div>
+      <div class="legend-item"><span class="line-sample line-dis"></span> <strong>Disabled / Link Down</strong> (BLK/DIS)</div>
+      <div class="legend-item"><span class="line-sample line-flow"></span> <strong>Console ➔ FW1 實際流量路徑</strong></div>
+      <div style="margin-left:auto; color:var(--accent-blue);">💡 點擊任一設備或連線可於右側檢視詳細參數</div>
+    </div>
+
+    <div class="workspace">
+      <div class="diagram-card">
+        <svg id="topology-svg" viewBox="0 0 1220 860" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b"/>
+            </marker>
+          </defs>
+
+          <!-- Zone Background -->
+          <rect x="20" y="16" width="1180" height="824" rx="16" fill="var(--zone-tp)" stroke="var(--zone-tp-border)" stroke-width="1.5" stroke-dasharray="6 4"/>
+          <text x="44" y="44" fill="var(--accent-blue)" font-size="14" font-weight="700">台北機房｜VLAN 865 (V65-Console / 10.80.65.0/24) — 二層獨立廣播域（未延伸跨機房專線）</text>
+
+          <!-- LINKS -->
+          <!-- FW1 <-> FW2 HA -->
+          <line x1="470" y1="112" x2="750" y2="112" stroke="var(--accent-purple)" stroke-width="2.5" stroke-dasharray="5 5"/>
+          <text x="610" y="104" text-anchor="middle" fill="var(--accent-purple)" font-size="11" font-weight="700">FGCP HA Heartbeat (Active / Standby)</text>
+
+          <!-- FW1 <-> BD24 ae5 -->
+          <g class="link-group" onclick="selectItem('link_fw1')">
+            <line class="link-line" x1="290" y1="165" x2="290" y2="275" stroke="var(--accent-green)" stroke-width="3.5"/>
+            <text x="302" y="186" fill="var(--accent-green)" font-size="11.5" font-weight="700">MGT-LACP_13-14 (Tag 865)</text>
+            <text x="302" y="203" fill="var(--text-secondary)" font-size="10.5">VMAC: 00:09:0f:09:00:0c</text>
+            <text x="302" y="248" fill="var(--text-secondary)" font-size="10.5">ge-5/0/2, ge-5/0/3 (Cost 10,000)</text>
+            <text x="302" y="265" fill="var(--text-primary)" font-size="11.5" font-weight="700">ae5 [DP FWD]</text>
+          </g>
+
+          <!-- FW2 <-> BD25 ae5 -->
+          <g class="link-group" onclick="selectItem('link_fw2')">
+            <line class="link-line" x1="930" y1="165" x2="930" y2="275" stroke="var(--text-muted)" stroke-width="2.8" stroke-dasharray="6 5"/>
+            <text x="918" y="186" text-anchor="end" fill="var(--text-secondary)" font-size="11.5" font-weight="700">MGT-LACP_13-14 (HA Standby)</text>
+            <text x="918" y="203" text-anchor="end" fill="var(--accent-amber)" font-size="10.5">⚠ BD25 描述誤寫為 FG-1001F-1</text>
+            <text x="918" y="248" text-anchor="end" fill="var(--text-secondary)" font-size="10.5">ge-5/0/2, ge-5/0/3 (Cost 10,000)</text>
+            <text x="918" y="265" text-anchor="end" fill="var(--text-primary)" font-size="11.5" font-weight="700">ae5 [DP FWD]</text>
+          </g>
+
+          <!-- BD24 ae0 <-> BD25 ae0 -->
+          <g class="link-group" onclick="selectItem('link_ae0')">
+            <line class="link-line" x1="470" y1="335" x2="750" y2="335" stroke="var(--accent-green)" stroke-width="3.6"/>
+            <text x="482" y="324" fill="var(--accent-green)" font-size="11.5" font-weight="700">ae0 [RP FWD]</text>
+            <text x="738" y="324" text-anchor="end" fill="var(--text-primary)" font-size="11.5" font-weight="700">ae0 [DP FWD]</text>
+            <rect x="510" y="344" width="200" height="22" rx="6" fill="var(--pill-fill)" stroke="var(--border-color)"/>
+            <text x="610" y="359" text-anchor="middle" fill="var(--text-secondary)" font-size="10.8">Tag 865｜4x10G LACP (Cost 1000)</text>
+          </g>
+
+          <!-- BD24 ae4 <-> EX3400-VC ae0 (Active) -->
+          <g class="link-group" onclick="selectItem('link_bd24_vc')">
+            <path class="link-line" d="M 350 400 L 350 480 L 520 555" fill="none" stroke="var(--accent-green)" stroke-width="3.5"/>
+            <text x="362" y="422" fill="var(--text-primary)" font-size="11.5" font-weight="700">ae4 [DP FWD] (ge-5/0/0,1)</text>
+            <text x="362" y="438" fill="var(--text-secondary)" font-size="10.5">Cost: 10,000｜學習 40+ 終端 MAC</text>
+            <text x="495" y="538" text-anchor="end" fill="var(--accent-green)" font-size="11.5" font-weight="700">ae0 [RP FWD] (ge-0/2/0, 1/2/0)</text>
+          </g>
+
+          <!-- BD25 ae4 <-> EX3400-VC uplink2 (BLOCK) -->
+          <g class="link-group" onclick="selectItem('link_bd25_vc')">
+            <path class="link-line" d="M 870 400 L 870 480 L 700 555" fill="none" stroke="var(--accent-red)" stroke-width="3.2" stroke-dasharray="8 6"/>
+            <text x="858" y="422" text-anchor="end" fill="var(--text-primary)" font-size="11.5" font-weight="700">ae4 [DP FWD] (ge-5/0/0,1)</text>
+            <text x="858" y="438" text-anchor="end" fill="var(--text-secondary)" font-size="10.5">BD25 Cost: 8,000,000</text>
+            <rect x="735" y="492" width="126" height="23" rx="11" fill="#ef4444"/>
+            <text x="798" y="508" text-anchor="middle" fill="#fff" font-size="10.8" font-weight="800">✕ EX3400 側 BLOCK</text>
+            <text x="725" y="542" fill="var(--accent-red)" font-size="11" font-weight="700">ge-0/2/1, 1/2/1 [ALT BLK]</text>
+          </g>
+
+          <!-- BD24 xe-11/1/6 & BD25 xe-11/1/6 <-> L05-EX3400 -->
+          <g class="link-group" onclick="selectItem('link_l05')">
+            <path class="link-line" d="M 225 400 L 225 690 L 315 735" fill="none" stroke="var(--accent-green)" stroke-width="2.8"/>
+            <path class="link-line" d="M 995 400 L 995 690 L 585 735" fill="none" stroke="var(--accent-red)" stroke-width="2.8" stroke-dasharray="7 5"/>
+            <text x="235" y="465" fill="var(--text-primary)" font-size="11" font-weight="700">xe-11/1/6 [DP FWD, Cost 2k]</text>
+            <text x="235" y="481" fill="var(--accent-amber)" font-size="10.2">⚠ LLDP 對端顯示 To-EX9214-2</text>
+            <text x="985" y="465" text-anchor="end" fill="var(--text-primary)" font-size="11" font-weight="700">xe-11/1/6 [DP FWD, Cost 2M]</text>
+            <text x="985" y="481" text-anchor="end" fill="var(--accent-amber)" font-size="10.2">⚠ LLDP 對端顯示 To-EX9214-1</text>
+            <rect x="725" y="698" width="128" height="22" rx="11" fill="#ef4444"/>
+            <text x="789" y="713" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="800">✕ L05 側擇一 BLOCK</text>
+          </g>
+
+          <!-- BD24 ae3 & BD25 ae3 <-> VM-Cisco-L2-SW (Disabled/Down) -->
+          <g class="link-group" onclick="selectItem('link_ae3')">
+            <path class="link-line" d="M 145 400 L 145 765 L 755 765" fill="none" stroke="var(--text-muted)" stroke-width="2.2" stroke-dasharray="5 5"/>
+            <path class="link-line" d="M 1075 400 L 1075 765 L 1045 765" fill="none" stroke="var(--text-muted)" stroke-width="2.2" stroke-dasharray="5 5"/>
+            <text x="135" y="545" text-anchor="end" fill="var(--text-muted)" font-size="10.8" font-weight="700">ae3 [BLK/DIS] (Po8 Down)</text>
+            <text x="1085" y="545" fill="var(--text-muted)" font-size="10.8" font-weight="700">ae3 [BLK/DIS] (Po9 Disable)</text>
+          </g>
+
+          <!-- EX3400-VC -> Console Endpoints -->
+          <line x1="610" y1="650" x2="610" y2="710" stroke="var(--accent-blue)" stroke-width="3"/>
+
+          <!-- ACTIVE TRAFFIC FLOW OVERLAY -->
+          <g id="flow-overlay" class="flow-overlay visible">
+            <path class="flow-path" d="M 595 708 L 595 560 L 335 465 L 335 340 L 275 340 L 275 170" marker-end="url(#arr)"/>
+          </g>
+
+          <!-- NODES -->
+          <!-- FW1 -->
+          <g class="node-group" id="node-fw1" onclick="selectItem('fw1')">
+            <rect class="node-box" x="115" y="68" width="355" height="97" rx="12" fill="var(--node-fill)" stroke="var(--accent-green)" stroke-width="2.4"/>
+            <text x="135" y="95" fill="var(--accent-green)" font-size="13.5" font-weight="800">FW1｜FG-1001F-1 (HA Active Gateway)</text>
+            <text x="135" y="118" fill="var(--text-primary)" font-size="11.8" font-family="monospace">VLAN 865 L3 GW (10.80.65.0/24)</text>
+            <text x="135" y="137" fill="var(--text-secondary)" font-size="11.2" font-family="monospace">HA VMAC: 00:09:0f:09:00:0c｜LLDP: 04:01:a1:f6:31:8d</text>
+            <text x="135" y="154" fill="var(--text-muted)" font-size="10.5">OSPF 宣告 10.80.65.0/24 (via VLAN 867: 10.80.67.252)</text>
+          </g>
+
+          <!-- FW2 -->
+          <g class="node-group" id="node-fw2" onclick="selectItem('fw2')">
+            <rect class="node-box" x="750" y="68" width="355" height="97" rx="12" fill="var(--node-fill)" stroke="var(--border-color)" stroke-width="2"/>
+            <text x="770" y="95" fill="var(--text-primary)" font-size="13.5" font-weight="800">FW2｜FG-1001F-2 (HA Standby)</text>
+            <text x="770" y="118" fill="var(--text-secondary)" font-size="11.8" font-family="monospace">VLAN 865 L3 GW Backup</text>
+            <text x="770" y="137" fill="var(--text-secondary)" font-size="11.2" font-family="monospace">LLDP Chassis: 04:01:a1:f6:3c:8d (port 13-14)</text>
+            <text x="770" y="154" fill="var(--text-muted)" font-size="10.5">平時 Standby 不發送 Active VMAC 流量</text>
+          </g>
+
+          <!-- BD24 -->
+          <g class="node-group" id="node-bd24" onclick="selectItem('bd24')">
+            <rect class="node-box" x="115" y="275" width="355" height="125" rx="12" fill="var(--node-fill)" stroke="var(--accent-blue)" stroke-width="2.2"/>
+            <text x="135" y="302" fill="var(--accent-blue)" font-size="13.5" font-weight="800">BD24_EX9214_1_RE0 (台北核心 1)</text>
+            <text x="135" y="324" fill="var(--text-primary)" font-size="11.8">Pure L2 for VLAN 865 (無 irb.865)｜實際流量交換中心</text>
+            <text x="135" y="344" fill="var(--text-secondary)" font-size="11.3" font-family="monospace">BID: 33633.28:b8:29:8d:90:f0 (Prio 32,768)</text>
+            <text x="135" y="364" fill="var(--accent-green)" font-size="11.3" font-weight="700">Root Port: ae0 (Cost 1000 往 BD25)</text>
+            <text x="135" y="384" fill="var(--text-muted)" font-size="10.6">FWD: ae0, ae4, ae5, xe-11/1/6｜DIS: ae3 (Down)</text>
+          </g>
+
+          <!-- BD25 (ROOT) -->
+          <g class="node-group" id="node-bd25" onclick="selectItem('bd25')">
+            <rect class="node-box" x="750" y="275" width="355" height="125" rx="12" fill="var(--node-root-fill)" stroke="var(--accent-amber)" stroke-width="2.6"/>
+            <text x="770" y="302" fill="var(--accent-amber)" font-size="13.5" font-weight="800">★ BD25_EX9214_2_RE0 (VSTP Root)</text>
+            <text x="770" y="324" fill="var(--text-primary)" font-size="11.8">Pure L2 for VLAN 865｜手動設 Bridge Priority: 8k</text>
+            <text x="770" y="344" fill="var(--text-secondary)" font-size="11.3" font-family="monospace">Root ID: 9057.28:b8:29:8b:b8:68 (8192+865)</text>
+            <text x="770" y="364" fill="var(--text-secondary)" font-size="11.2">高 Cost 避讓: ae4=8M, xe-11/1/6=2M, ae3=8M</text>
+            <text x="770" y="384" fill="var(--text-muted)" font-size="10.6">所有 V65-Console MAC 皆經 ae0 學習自 BD24</text>
+          </g>
+
+          <!-- BD1-1_EX3400-B11 -->
+          <g class="node-group" id="node-ex3400vc" onclick="selectItem('ex3400vc')">
+            <rect class="node-box" x="425" y="555" width="370" height="95" rx="12" fill="var(--node-fill)" stroke="var(--accent-blue)" stroke-width="2"/>
+            <text x="445" y="581" fill="var(--accent-blue)" font-size="13.2" font-weight="800">BD1-1_EX3400-B11 (EX3400-VC-1)</text>
+            <text x="445" y="602" fill="var(--text-primary)" font-size="11.5">2 台 EX3400-48T Virtual Chassis｜Console 主接入交換器</text>
+            <text x="445" y="621" fill="var(--text-secondary)" font-size="11" font-family="monospace">上行 ae0 (ge-0,1/2/0) [FWD]｜ge-0,1/2/1 [BLOCK]</text>
+            <text x="445" y="639" fill="var(--text-muted)" font-size="10.5">下行 Access 865: ge-0/0/17~47, ge-1/0/26~47</text>
+          </g>
+
+          <!-- Console Endpoints -->
+          <rect x="465" y="710" width="290" height="44" rx="10" fill="var(--bg-card)" stroke="var(--border-color)"/>
+          <text x="610" y="737" text-anchor="middle" fill="var(--text-primary)" font-size="12" font-weight="700">🖥 40+ 台伺服器 BMC / Console 終端設備</text>
+
+          <!-- L05-EX3400 -->
+          <g class="node-group" id="node-l05" onclick="selectItem('l05')">
+            <rect class="node-box" x="315" y="715" width="270" height="78" rx="12" fill="var(--node-fill)" stroke="var(--border-color)" stroke-width="2" transform="translate(-140, 48)"/>
+            <text x="193" y="787" fill="var(--text-primary)" font-size="12.5" font-weight="800">L05-EX3400 (雙 10G 上行接入)</text>
+            <text x="193" y="807" fill="var(--text-secondary)" font-size="10.8">Trunk Tag: 865, 421, 64 (一埠 FWD / 一埠 BLK)</text>
+            <text x="193" y="824" fill="var(--accent-amber)" font-size="10.4">⚠ 上行 Port Description EX9214-1/2 標示反置</text>
+          </g>
+
+          <!-- VM-Cisco-L2-SW -->
+          <g class="node-group" id="node-cisco" onclick="selectItem('cisco')">
+            <rect class="node-box" x="755" y="745" width="290" height="72" rx="12" fill="var(--node-fill)" stroke="var(--text-muted)" stroke-width="1.8" stroke-dasharray="5 4"/>
+            <text x="775" y="772" fill="var(--text-secondary)" font-size="12.5" font-weight="800">VM-Cisco-L2-SW (停用 / Link Down)</text>
+            <text x="775" y="792" fill="var(--text-muted)" font-size="10.8">Po8 (往 BD24 ae3) &amp; Po9 (往 BD25 ae3)</text>
+            <text x="775" y="808" fill="var(--text-muted)" font-size="10.5">雙邊 VSTP 皆為 BLK / DIS，無流量</text>
+          </g>
+        </svg>
+      </div>
+
+      <aside class="inspector-card">
+        <div class="inspector-header">
+          <div class="inspector-tag" id="insp-type">節點詳細資訊</div>
+          <div class="inspector-title" id="insp-title">BD25_EX9214_2_RE0</div>
+        </div>
+        <div class="kv-list" id="insp-body"></div>
+      </aside>
+    </div>
+
+    <div class="info-grid">
+      <section class="panel">
+        <h2>🛡️ VLAN 865 VSTP 狀態與阻斷埠核對表</h2>
+        <table>
+          <thead>
+            <tr><th>設備 / 介面</th><th>對接目標</th><th>Cost</th><th>狀態</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>BD25 ae0</code></td><td><code>BD24 ae0</code> (4x10G)</td><td>1,000</td><td><span class="pill pill-fwd">FWD / DESG</span></td></tr>
+            <tr><td><code>BD24 ae0</code></td><td><code>BD25 ae0</code> (4x10G)</td><td>1,000</td><td><span class="pill pill-fwd">FWD / ROOT</span></td></tr>
+            <tr><td><code>BD24 ae4</code> ↔ <code>EX3400 ae0</code></td><td><code>BD1-1_EX3400-B11</code> 主上行</td><td>10,000</td><td><span class="pill pill-fwd">雙端 FWD</span></td></tr>
+            <tr><td><code>BD25 ae4</code> ↔ <code>EX3400 ge-0,1/2/1</code></td><td><code>BD1-1_EX3400-B11</code> 備援上行</td><td>8,000,000</td><td><span class="pill pill-blk">EX3400 側 BLK</span></td></tr>
+            <tr><td><code>BD24/BD25 xe-11/1/6</code></td><td><code>L05-EX3400</code> 雙上行</td><td>2k / 2M</td><td><span class="pill pill-blk">L05 側擇一 BLK</span></td></tr>
+            <tr><td><code>BD24/BD25 ae3</code></td><td><code>VM-Cisco-L2-SW</code> Po8/Po9</td><td>1k / 8M</td><td><span class="pill pill-dis">BLK / DIS (Down)</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="panel">
+        <h2>🔍 VLAN 865 組態檢查發現與維運建議</h2>
+        <ul class="findings">
+          <li><strong>Root Bridge 與實際主路徑分離：</strong><code>BD25</code> 為 VSTP Root (8k)，但因高 Cost 與下游阻斷，實際流量集中於 <code>BD24 (ae4 ↔ ae5)</code>。建議於 <code>BD24</code> 設定 <code>bridge-priority 16k</code> 明確鎖定 Secondary Root。</li>
+          <li><strong><code>ae5</code> 漏列 VSTP 顯式介面：</strong><code>BD24</code> 與 <code>BD25</code> 的 <code>protocols vstp vlan 865</code> 漏列 <code>interface ae5</code>，建議補齊設定確保防護一致。</li>
+          <li><strong>LLDP 描述反置與誤植：</strong><code>L05-EX3400</code> 兩條上行埠的 <code>To-EX9214-1/2</code> 描述與實際對接核心相反；<code>BD25 ae5</code> 實接 <code>FW2</code> 卻誤標為 <code>FG-1001F-1</code>。</li>
+          <li><strong>停用介面清理：</strong>往 <code>VM-Cisco-L2-SW</code> 之 <code>ae3</code> 雙邊皆 Down/Disabled，若設備已除役可移除 VLAN 865 綁定。</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const INFO = {
+      bd25: {
+        type: "VSTP Root Bridge｜台北核心 2", title: "BD25_EX9214_2_RE0",
+        items: [
+          { k: "Bridge ID & Priority", v: "9057.28:b8:29:8b:b8:68\nbridge-priority 8k (8192 + 865)" },
+          { k: "L3 路由狀態", v: "無 irb.865 (Pure L2)\n10.80.65.0/24 經 OSPF (irb.867 -> 10.80.67.252) 路由轉發" },
+          { k: "VLAN 865 介面明細", v: "• ae0 (4x10G): Cost 1000 [FWD DESG]\n• ae4 (ge-5/0/0,1): Cost 8,000,000 [FWD DESG]\n• ae5 (ge-5/0/2,3): Cost 10,000 [FWD DESG 往 FW2]\n• xe-11/1/6: Cost 2,000,000 [FWD DESG 往 L05]\n• ae3: Cost 8,000,000 [BLK DIS, 成員埠 disable]" }
+        ]
+      },
+      bd24: {
+        type: "實際流量交換核心｜台北核心 1", title: "BD24_EX9214_1_RE0",
+        items: [
+          { k: "Bridge ID & Root Port", v: "33633.28:b8:29:8d:90:f0 (預設 32k)\nRoot Port: ae0 (Cost 1000 往 BD25)" },
+          { k: "MAC 學習分佈", v: "• ae5.0: 00:09:0f:09:00:0c (FW1 HA Gateway)\n• ae4.0: 40+ 筆 Console / BMC 終端 MAC" },
+          { k: "VLAN 865 介面明細", v: "• ae0 (4x10G): Cost 1000 [FWD ROOT]\n• ae4 (ge-5/0/0,1): Cost 10,000 [FWD DESG]\n• ae5 (ge-5/0/2,3): Cost 10,000 [FWD DESG 往 FW1]\n• xe-11/1/6: Cost 2,000 [FWD DESG 往 L05]\n• ae3: Cost 1,000 [BLK DIS, Link Down]" }
+        ]
+      },
+      fw1: {
+        type: "VLAN 865 L3 Default Gateway (Active)", title: "FW1 (FG-1001F-1)",
+        items: [
+          { k: "介面與封裝", v: "MGT-LACP_13-14 (port 13, 14)\n2x1G LACP Tagged VLAN 865 對接 BD24 ae5" },
+          { k: "HA 與路由宣告", v: "HA Virtual MAC: 00:09:0f:09:00:0c\n透過 OSPF (10.80.67.252) 向 EX9214 宣告 10.80.65.0/24" }
+        ]
+      },
+      fw2: {
+        type: "VLAN 865 L3 Default Gateway (Standby)", title: "FW2 (FG-1001F-2)",
+        items: [
+          { k: "介面與 LLDP 驗證", v: "MGT-LACP_13-14 (Chassis 04:01:a1:f6:3c:8d)\n對接 BD25 ae5 (ge-5/0/2, ge-5/0/3)" },
+          { k: "檢查提醒", v: "BD25 ae5 描述誤標為 FG-1001F-1，建議修正為 FG-1001F-2。" }
+        ]
+      },
+      ex3400vc: {
+        type: "Console 主接入交換器堆疊", title: "BD1-1_EX3400-B11 (EX3400-VC-1)",
+        items: [
+          { k: "上行雙歸屬狀態", v: "• ae0 (ge-0/2/0, ge-1/2/0) ➔ BD24 ae4 [RP FWD]\n• 備援埠 (ge-0/2/1, ge-1/2/1) ➔ BD25 ae4 [ALT BLOCK]" },
+          { k: "下行活躍 Access 埠", v: "FPC0: ge-0/0/17,18,25,29,30,32~36,45~47\nFPC1: ge-1/0/26,32,36,45~47" }
+        ]
+      },
+      l05: {
+        type: "10G 雙上行接入交換器", title: "L05-EX3400",
+        items: [
+          { k: "上行連線與 VLAN", v: "雙 10G Trunk 分接 BD24/BD25 xe-11/1/6\n放行 Tagged VLAN: 865, 421, 64" },
+          { k: "LLDP 描述反置", v: "接往 BD24 的埠描述寫 To-EX9214-2，接往 BD25 的埠描述寫 To-EX9214-1，建議核對標籤。" }
+        ]
+      },
+      cisco: {
+        type: "已停用 / 斷線設備", title: "VM-Cisco-L2-SW",
+        items: [
+          { k: "鏈路狀態", v: "BD24 ae3 (Po8): up/down [BLK/DIS]\nBD25 ae3 (Po9): 成員埠 disable [BLK/DIS]" }
+        ]
+      },
+      link_fw1: { type: "Gateway 主用上行", title: "FW1 ↔ BD24 ae5", items: [{ k: "規格", v: "2x1G LACP (ge-5/0/2,3)｜Tag 865｜FWD DESG" }] },
+      link_fw2: { type: "Gateway 備援上行", title: "FW2 ↔ BD25 ae5", items: [{ k: "規格", v: "2x1G LACP (ge-5/0/2,3)｜Tag 865｜HA Standby" }] },
+      link_ae0: { type: "台北雙核心互連", title: "BD24 ae0 ↔ BD25 ae0", items: [{ k: "規格", v: "4x10G LACP (xe-0,1,2,11/1/19)｜Cost 1000｜BD24 RP ↔ BD25 DP" }] },
+      link_bd24_vc: { type: "Console 接入主路徑", title: "BD24 ae4 ↔ EX3400-VC ae0", items: [{ k: "規格", v: "2x1G LACP (ge-5/0/0,1 ↔ ge-0,1/2/0)｜Tag 865｜雙端 FWD" }] },
+      link_bd25_vc: { type: "Console 接入備援路徑", title: "BD25 ae4 ↔ EX3400-VC 備援埠", items: [{ k: "STP 阻斷", v: "BD25 設 Cost 8,000,000，於 EX3400-VC 側阻斷防環" }] },
+      link_l05: { type: "L05-EX3400 雙上行", title: "BD24/BD25 xe-11/1/6 ↔ L05-EX3400", items: [{ k: "STP 狀態", v: "兩台 EX9214 皆為 DP FWD，於 L05-EX3400 側阻斷其中一埠" }] },
+      link_ae3: { type: "停用聚合鏈路", title: "BD24/BD25 ae3 ↔ VM-Cisco-L2-SW", items: [{ k: "狀態", v: "Link Down / Disabled (STP BLK/DIS)" }] }
+    };
+
+    function selectItem(id) {
+      const d = INFO[id];
+      if (!d) return;
+      document.querySelectorAll('.node-group').forEach(e => e.classList.remove('selected'));
+      const n = document.getElementById('node-' + id);
+      if (n) n.classList.add('selected');
+      document.getElementById('insp-type').textContent = d.type;
+      document.getElementById('insp-title').textContent = d.title;
+      document.getElementById('insp-body').innerHTML = d.items.map(i =>
+        `<div class="kv-item"><div class="kv-label">${i.k}</div><div class="kv-value">${i.v}</div></div>`
+      ).join('');
+    }
+    function toggleFlow() {
+      document.getElementById('flow-overlay').classList.toggle('visible');
+      document.getElementById('btn-flow').classList.toggle('active');
+    }
+    function toggleTheme() {
+      const r = document.documentElement;
+      r.setAttribute('data-theme', r.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+    }
+    selectItem('bd25');
+  </script>
+</body>
+</html>
