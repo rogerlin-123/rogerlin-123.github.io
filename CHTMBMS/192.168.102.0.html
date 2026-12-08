@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>192.168.102.0/24 靜態路由設備、實體接線與多段 VSTP 互動式拓撲圖</title>
+  <style>
+    :root {
+      --bg-primary: #0b1120;
+      --bg-secondary: #111827;
+      --bg-card: #1e293b;
+      --bg-card-hover: #263449;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --border-color: #334155;
+      --accent-blue: #38bdf8;
+      --accent-green: #22c55e;
+      --accent-red: #ef4444;
+      --accent-amber: #f59e0b;
+      --accent-purple: #a855f7;
+      --accent-cyan: #06b6d4;
+      --zone-tp: rgba(56, 189, 248, 0.05);
+      --zone-tp-border: rgba(56, 189, 248, 0.28);
+      --zone-kh: rgba(168, 85, 247, 0.045);
+      --zone-kh-border: rgba(168, 85, 247, 0.28);
+      --zone-v102: rgba(6, 182, 212, 0.06);
+      --zone-v102-border: rgba(6, 182, 212, 0.35);
+      --node-fill: #172033;
+      --node-root-fill: #1f293d;
+      --pill-fill: #0f172a;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+    }
+
+    [data-theme="light"] {
+      --bg-primary: #f8fafc;
+      --bg-secondary: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-color: #cbd5e1;
+      --accent-blue: #0284c7;
+      --accent-green: #16a34a;
+      --accent-red: #dc2626;
+      --accent-amber: #d97706;
+      --accent-purple: #7e22ce;
+      --accent-cyan: #0891b2;
+      --zone-tp: rgba(2, 132, 199, 0.05);
+      --zone-tp-border: rgba(2, 132, 199, 0.35);
+      --zone-kh: rgba(126, 34, 206, 0.035);
+      --zone-kh-border: rgba(126, 34, 206, 0.3);
+      --zone-v102: rgba(8, 145, 178, 0.06);
+      --zone-v102-border: rgba(8, 145, 178, 0.35);
+      --node-fill: #ffffff;
+      --node-root-fill: #fffbeb;
+      --pill-fill: #f1f5f9;
+      --shadow: 0 6px 20px -4px rgba(15, 23, 42, 0.1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.55;
+      padding: 20px;
+      transition: background-color 0.25s, color 0.25s;
+    }
+
+    .container { max-width: 1480px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 18px 24px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .title-group h1 {
+      font-size: 1.38rem;
+      font-weight: 700;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge-sub {
+      background: linear-gradient(135deg, #0284c7, #6366f1);
+      color: #fff;
+      font-size: 0.8rem;
+      padding: 3px 11px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .title-group p {
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+      margin-top: 4px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.18s ease;
+    }
+
+    button:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent-blue);
+    }
+
+    button.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 11px 18px;
+      margin-bottom: 16px;
+      font-size: 0.83rem;
+    }
+
+    .vlan-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .legend-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      color: var(--text-secondary);
+    }
+
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .line-sample { width: 24px; height: 3px; border-radius: 2px; }
+    .line-fwd { background: var(--accent-green); }
+    .line-block { background: repeating-linear-gradient(90deg, var(--accent-red) 0, var(--accent-red) 6px, transparent 6px, transparent 10px); }
+    .line-route-go { background: var(--accent-amber); height: 4px; }
+    .line-route-ret { background: var(--accent-blue); height: 4px; }
+    .dot-static { width: 11px; height: 11px; border-radius: 3px; background: var(--accent-amber); display: inline-block; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 355px;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 1200px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .diagram-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      overflow-x: auto;
+    }
+
+    svg#topology-svg {
+      width: 100%;
+      min-width: 980px;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    .node-group, .link-group {
+      cursor: pointer;
+      transition: opacity 0.25s ease;
+    }
+
+    .node-group:hover rect.node-box {
+      stroke-width: 2.8px;
+      filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.35));
+    }
+
+    .node-group.selected rect.node-box {
+      stroke: var(--accent-blue) !important;
+      stroke-width: 3.2px;
+      filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.45));
+    }
+
+    .link-group:hover line.link-line,
+    .link-group:hover path.link-line {
+      stroke-width: 4.6px;
+    }
+
+    .dimmed { opacity: 0.18 !important; }
+
+    .route-overlay {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .route-overlay.visible { opacity: 1; }
+
+    .flow-go {
+      fill: none;
+      stroke: var(--accent-amber);
+      stroke-width: 4.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 12 10;
+      animation: dashGo 1.05s linear infinite;
+      filter: drop-shadow(0 0 5px rgba(245, 158, 11, 0.6));
+    }
+
+    .flow-ret {
+      fill: none;
+      stroke: var(--accent-blue);
+      stroke-width: 3.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 10 10;
+      animation: dashGo 1.15s linear infinite;
+    }
+
+    @keyframes dashGo { to { stroke-dashoffset: -22; } }
+
+    /* Inspector */
+    .inspector-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      height: fit-content;
+      position: sticky;
+      top: 16px;
+    }
+
+    .inspector-header {
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 10px;
+    }
+
+    .inspector-tag {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--accent-blue);
+    }
+
+    .inspector-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      margin-top: 3px;
+      word-break: break-all;
+    }
+
+    .kv-list { display: flex; flex-direction: column; gap: 9px; }
+
+    .kv-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 9px 12px;
+    }
+
+    .kv-label {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      margin-bottom: 3px;
+    }
+
+    .kv-value {
+      font-weight: 600;
+      font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+      font-size: 0.82rem;
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    /* Panels & Tables */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .panel {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 18px 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .panel h2 {
+      font-size: 1.06rem;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 9px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: top;
+    }
+    th {
+      color: var(--text-secondary);
+      font-weight: 600;
+      background: rgba(148, 163, 184, 0.06);
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    code {
+      font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+      background: rgba(148, 163, 184, 0.15);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .pill-fwd { background: rgba(34, 197, 94, 0.16); color: var(--accent-green); border: 1px solid rgba(34, 197, 94, 0.35); }
+    .pill-blk { background: rgba(239, 68, 68, 0.16); color: var(--accent-red); border: 1px solid rgba(239, 68, 68, 0.35); }
+    .pill-static { background: rgba(245, 158, 11, 0.16); color: var(--accent-amber); border: 1px solid rgba(245, 158, 11, 0.35); }
+    .pill-direct { background: rgba(6, 182, 212, 0.16); color: var(--accent-cyan); border: 1px solid rgba(6, 182, 212, 0.35); }
+
+    @media print {
+      body { padding: 0; background: #fff; color: #000; }
+      .controls, .vlan-tabs, .inspector-card { display: none; }
+      .workspace { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>
+          <span>192.168.102.0/24 靜態路由設備、實體接線與 VSTP 拓撲圖</span>
+          <span class="badge-sub">VLAN 1070 ➔ VLAN 145 ➔ VLAN 102</span>
+        </h1>
+        <p>台北 ↔ 高雄跨機房靜態路由完整盤點｜涵蓋 7 台路由相關設備、2 台 L2 核心介接交換器及 3 台 VLAN 102 網管交換器之 VSTP 阻斷埠</p>
+      </div>
+      <div class="controls">
+        <button id="btn-route" class="active" onclick="toggleRoute()">⇄ 雙向靜態路由流向動畫</button>
+        <button onclick="toggleTheme()">☀/☾ 深淺主題</button>
+        <button onclick="window.print()">🖨 列印 / PDF</button>
+      </div>
+    </header>
+
+    <div class="filter-bar">
+      <div class="vlan-tabs">
+        <strong style="color:var(--text-secondary); margin-right:4px;">檢視圖層篩選：</strong>
+        <button class="vtab active" onclick="filterVlan('all', this)">全部拓撲總覽</button>
+        <button class="vtab" onclick="filterVlan('static', this)">★ 僅高亮具靜態路由設備</button>
+        <button class="vtab" onclick="filterVlan('v1070', this)">VLAN 1070 (DR 專線段)</button>
+        <button class="vtab" onclick="filterVlan('v145', this)">VLAN 145 (SLB 折返段)</button>
+        <button class="vtab" onclick="filterVlan('v102', this)">VLAN 102 (高雄網管終點段)</button>
+      </div>
+      <div class="legend-group">
+        <div class="legend-item"><span class="dot-static"></span> 具靜態路由 / VRRP GW</div>
+        <div class="legend-item"><span class="line-sample line-fwd"></span> STP FWD</div>
+        <div class="legend-item"><span class="line-sample line-block"></span> STP BLOCK (ALT)</div>
+        <div class="legend-item"><span class="line-sample line-route-go"></span> 去程 (往 192.168.102.0/24)</div>
+        <div class="legend-item"><span class="line-sample line-route-ret"></span> 回程 (往台北 10.80.x.0)</div>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <div class="diagram-card">
+        <svg id="topology-svg" viewBox="0 0 1280 1420" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arr-amber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b"/>
+            </marker>
+            <marker id="arr-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+            </marker>
+          </defs>
+
+          <!-- ================= ZONE BACKGROUNDS ================= -->
+          <!-- Taipei Zone -->
+          <rect x="24" y="16" width="1232" height="365" rx="16" fill="var(--zone-tp)" stroke="var(--zone-tp-border)" stroke-width="1.5" stroke-dasharray="6 4"/>
+          <text x="46" y="42" fill="var(--accent-blue)" font-size="13.5" font-weight="800">台北機房｜靜態路由起點 (192.168.102.0/24 ➔ next-hop 10.80.70.238 via irb.1070)</text>
+
+          <!-- WAN Divider -->
+          <line x1="36" y1="406" x2="1244" y2="406" stroke="var(--border-color)" stroke-width="1.5" stroke-dasharray="10 6"/>
+          <rect x="495" y="391" width="290" height="28" rx="14" fill="var(--pill-fill)" stroke="var(--border-color)"/>
+          <text x="640" y="409" text-anchor="middle" fill="var(--text-secondary)" font-size="11.5" font-weight="700">台北 ↔ 高雄 10G-LR 雙專線 (VLAN 1070 L2 Trunk)</text>
+
+          <!-- Kaohsiung Core & SLB Zone -->
+          <rect x="24" y="432" width="1232" height="600" rx="16" fill="var(--zone-kh)" stroke="var(--zone-kh-border)" stroke-width="1.5" stroke-dasharray="6 4"/>
+          <text x="46" y="458" fill="var(--accent-purple)" font-size="13.5" font-weight="800">高雄機房核心與 SLB 路由折返層｜VLAN 1070 (10.80.70.232/29) ⇄ VLAN 145 (10.81.145.0/24)</text>
+
+          <!-- Kaohsiung VLAN 102 Zone -->
+          <rect x="24" y="1050" width="1232" height="352" rx="16" fill="var(--zone-v102)" stroke="var(--zone-v102-border)" stroke-width="1.6" stroke-dasharray="6 4"/>
+          <text x="46" y="1078" fill="var(--accent-cyan)" font-size="13.5" font-weight="800">高雄機房目標網段層｜VLAN 102 (192.168.102.0/24 網管網段｜VSTP Root: BD2_EX9208 Prio 4k)</text>
+
+          <!-- ================= LINKS ================= -->
+
+          <!-- L1: BD24 ae0 <-> BD25 ae0 -->
+          <g class="link-group" data-vlans="v1070" onclick="selectItem('link_9214_ae0')">
+            <line class="link-line" x1="485" y1="115" x2="795" y2="115" stroke="var(--accent-green)" stroke-width="3.2"/>
+            <text x="497" y="105" fill="var(--text-primary)" font-size="11" font-weight="700">ae0 [DP FWD]</text>
+            <text x="783" y="105" text-anchor="end" fill="var(--accent-green)" font-size="11" font-weight="700">ae0 [RP FWD]</text>
+            <text x="640" y="132" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5">4x10G LACP｜Tag 1070 (Cost 1000)</text>
+          </g>
+
+          <!-- L2: BD24 ae6 <-> QFX5100 ae0 -->
+          <g class="link-group" data-vlans="v1070" onclick="selectItem('link_bd24_qfx')">
+            <line class="link-line" x1="305" y1="178" x2="305" y2="275" stroke="var(--accent-green)" stroke-width="3.5"/>
+            <text x="317" y="198" fill="var(--accent-green)" font-size="11" font-weight="700">ae6 [RP FWD] (xe-11/1/7~10)</text>
+            <text x="317" y="262" fill="var(--text-primary)" font-size="11" font-weight="700">ae0 [DP FWD] (xe-0/0/46,47,94,95)</text>
+          </g>
+
+          <!-- L3: BD25 ae6 [BLOCK] <-> QFX5100 ae1 -->
+          <g class="link-group" data-vlans="v1070" onclick="selectItem('link_bd25_qfx')">
+            <line class="link-line" x1="975" y1="178" x2="975" y2="275" stroke="var(--accent-red)" stroke-width="3.2" stroke-dasharray="8 5"/>
+            <text x="962" y="197" text-anchor="end" fill="var(--accent-red)" font-size="11" font-weight="700">ae6 [ALT BLK] (Cost 2M)</text>
+            <rect x="926" y="213" width="98" height="22" rx="11" fill="#ef4444"/>
+            <text x="975" y="228" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="800">✕ v1070 BLK</text>
+            <text x="962" y="262" text-anchor="end" fill="var(--text-primary)" font-size="11" font-weight="700">ae1 [DP FWD]</text>
+          </g>
+
+          <!-- L4: WAN1 QFX5100 xe-0/0/45 <-> EX4600 xe-0/0/23 -->
+          <g class="link-group" data-vlans="v1070" onclick="selectItem('link_wan1')">
+            <line class="link-line" x1="380" y1="362" x2="380" y2="476" stroke="var(--accent-green)" stroke-width="3.6"/>
+            <text x="392" y="380" fill="var(--text-primary)" font-size="11" font-weight="700">xe-0/0/45 [DP FWD]</text>
+            <text x="368" y="425" text-anchor="end" fill="var(--accent-green)" font-size="10.8" font-weight="700">專線 1 (10G-LR Tag 1070)</text>
+            <text x="392" y="466" fill="var(--accent-green)" font-size="11" font-weight="700">xe-0/0/23 [RP FWD, Cost 2k]</text>
+          </g>
+
+          <!-- L5: WAN2 QFX5100 xe-1/0/93 <-> BD3 xe-2/1/17 [BLOCK] -->
+          <g class="link-group" data-vlans="v1070" onclick="selectItem('link_wan2')">
+            <line class="link-line" x1="1040" y1="362" x2="1040" y2="675" stroke="var(--accent-red)" stroke-width="3.2" stroke-dasharray="8 5"/>
+            <text x="1052" y="380" fill="var(--text-primary)" font-size="11" font-weight="700">xe-1/0/93 [DP FWD]</text>
+            <rect x="974" y="545" width="132" height="23" rx="11" fill="#ef4444"/>
+            <text x="1040" y="561" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="800">✕ v1070 BLK (2M)</text>
+            <text x="1052" y="663" fill="var(--accent-red)" font-size="11" font-weight="700">xe-2/1/17 [ALT BLK]</text>
+          </g>
+
+          <!-- L6: EX4600 ae2 <-> BD2 ae4 (Tag 1070, 145) -->
+          <g class="link-group" data-vlans="v1070 v145" onclick="selectItem('link_4600_bd2')">
+            <line class="link-line" x1="275" y1="576" x2="275" y2="675" stroke="var(--accent-green)" stroke-width="3.6"/>
+            <text x="264" y="596" text-anchor="end" fill="var(--text-primary)" font-size="10.8" font-weight="700">ae2 (v1070:DP / v145:RP)</text>
+            <text x="264" y="661" text-anchor="end" fill="var(--accent-green)" font-size="10.8" font-weight="700">ae4 (v1070:RP / v145:DP)</text>
+          </g>
+
+          <!-- L7: EX4600 ae3 <-> BD3 ae4 [BLOCK on BOTH v1070 & v145] -->
+          <g class="link-group" data-vlans="v1070 v145" onclick="selectItem('link_4600_bd3')">
+            <path class="link-line" d="M 525 576 L 525 624 L 860 624 L 860 675" fill="none" stroke="var(--accent-red)" stroke-width="3.2" stroke-dasharray="8 5"/>
+            <text x="536" y="596" fill="var(--text-primary)" font-size="10.8" font-weight="700">ae3 [DP FWD]</text>
+            <rect x="635" y="612" width="168" height="23" rx="11" fill="#ef4444"/>
+            <text x="719" y="628" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="800">✕ v1070(5M) &amp; v145(2M) BLK</text>
+            <text x="848" y="663" text-anchor="end" fill="var(--accent-red)" font-size="10.8" font-weight="700">ae4 [ALT BLK]</text>
+          </g>
+
+          <!-- L8: BD2 ae0 <-> BD3 ae0 (Tag 1070, 145, 102) -->
+          <g class="link-group" data-vlans="v1070 v145 v102" onclick="selectItem('link_9208_ae0')">
+            <line class="link-line" x1="485" y1="738" x2="795" y2="738" stroke="var(--accent-green)" stroke-width="3.6"/>
+            <text x="497" y="727" fill="var(--text-primary)" font-size="11" font-weight="700">ae0 [DP FWD]</text>
+            <text x="783" y="727" text-anchor="end" fill="var(--accent-green)" font-size="11" font-weight="700">ae0 [RP FWD (1070/145/102)]</text>
+            <rect x="520" y="746" width="240" height="22" rx="6" fill="var(--pill-fill)" stroke="var(--border-color)"/>
+            <text x="640" y="761" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5">4x10G LACP｜Tag 1070, 145, 102 (Cost 1000)</text>
+          </g>
+
+          <!-- L9: BD2 ae1 <-> SLB17 trunk 2 (Tag 1070, 145) -->
+          <g class="link-group" data-vlans="v1070 v145" onclick="selectItem('link_bd2_slb17')">
+            <line class="link-line" x1="295" y1="802" x2="295" y2="900" stroke="var(--accent-green)" stroke-width="3.6"/>
+            <text x="307" y="823" fill="var(--text-primary)" font-size="11" font-weight="700">ae1 [DP FWD] (Static Trunk)</text>
+            <text x="307" y="840" fill="var(--text-secondary)" font-size="10.5">Tag 1070 &amp; 145 (Active 雙向折返)</text>
+            <text x="307" y="888" fill="var(--accent-green)" font-size="11" font-weight="700">trunk 2 (eth 17, 18) [Non-STP]</text>
+          </g>
+
+          <!-- L10: BD3 ae1 <-> SLB18 trunk 2 (v1070 FWD / v145 BLOCK!) -->
+          <g class="link-group" data-vlans="v1070 v145" onclick="selectItem('link_bd3_slb18')">
+            <line class="link-line" x1="975" y1="802" x2="975" y2="900" stroke="var(--accent-red)" stroke-width="3" stroke-dasharray="7 5"/>
+            <text x="962" y="822" text-anchor="end" fill="var(--text-primary)" font-size="10.8" font-weight="700">ae1 [xe-0/0/12,13]</text>
+            <rect x="850" y="836" width="195" height="22" rx="11" fill="#ef4444"/>
+            <text x="947" y="851" text-anchor="middle" fill="#fff" font-size="10.3" font-weight="800">v1070:DP FWD｜✕ v145:ALT BLK(2M)</text>
+            <text x="962" y="888" text-anchor="end" fill="var(--text-secondary)" font-size="11" font-weight="700">trunk 2 (eth 17, 18) [Standby]</text>
+          </g>
+
+          <!-- L11: SLB17 <-> SLB18 HA -->
+          <g class="link-group" data-vlans="v1070 v145" onclick="selectItem('link_slb_ha')">
+            <line class="link-line" x1="485" y1="955" x2="795" y2="955" stroke="var(--accent-purple)" stroke-width="2.4" stroke-dasharray="5 5"/>
+            <text x="640" y="947" text-anchor="middle" fill="var(--accent-purple)" font-size="10.8" font-weight="700">eth 14 Heartbeat (1.1.1.249 ↔ 1.1.1.250)</text>
+          </g>
+
+          <!-- ================= VLAN 102 LINKS (BD2 & BD3 -> 3x EX2300 & OOB) ================= -->
+
+          <!-- BD2 -> EX2300-N05, N07, G05 (All FWD) -->
+          <g class="link-group" data-vlans="v102" onclick="selectItem('link_v102_bd2')">
+            <path class="link-line" d="M 175 802 L 175 1095 L 220 1145" fill="none" stroke="var(--accent-green)" stroke-width="3.2"/>
+            <path class="link-line" d="M 200 802 L 200 1085 L 575 1145" fill="none" stroke="var(--accent-green)" stroke-width="3"/>
+            <path class="link-line" d="M 225 802 L 225 1075 L 930 1145" fill="none" stroke="var(--accent-green)" stroke-width="3"/>
+            <rect x="65" y="1008" width="185" height="24" rx="6" fill="var(--pill-fill)" stroke="var(--accent-green)"/>
+            <text x="157" y="1024" text-anchor="middle" fill="var(--accent-green)" font-size="10.6" font-weight="700">BD2 ge-4/0/0,1,2 [DP FWD]</text>
+          </g>
+
+          <!-- BD3 -> EX2300-N05, N07, G05 (All BLOCK at EX2300 ge-0/1/3!) -->
+          <g class="link-group" data-vlans="v102" onclick="selectItem('link_v102_bd3')">
+            <path class="link-line" d="M 1110 802 L 1110 1095 L 330 1145" fill="none" stroke="var(--accent-red)" stroke-width="2.6" stroke-dasharray="7 5"/>
+            <path class="link-line" d="M 1130 802 L 1130 1105 L 695 1145" fill="none" stroke="var(--accent-red)" stroke-width="2.6" stroke-dasharray="7 5"/>
+            <path class="link-line" d="M 1150 802 L 1150 1115 L 1055 1145" fill="none" stroke="var(--accent-red)" stroke-width="2.6" stroke-dasharray="7 5"/>
+            <rect x="1005" y="1008" width="225" height="24" rx="6" fill="#ef4444"/>
+            <text x="1117" y="1024" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="800">BD3 ge-4/0/0~2 (2M) ➔ EX2300 側 BLK</text>
+          </g>
+
+          <!-- EX2300-N05 ge-0/0/16 -> EX4600 vme.0 (.46) -->
+          <g class="link-group" data-vlans="v102 static" onclick="selectItem('link_n05_ex4600')">
+            <line class="link-line" x1="255" y1="1245" x2="255" y2="1305" stroke="var(--accent-cyan)" stroke-width="3.2"/>
+            <text x="267" y="1280" fill="var(--accent-cyan)" font-size="10.8" font-weight="700">ge-0/0/16 [FWD] ➔ em0 (vme.0)</text>
+          </g>
+
+          <!-- Other VLAN 102 endpoints -->
+          <line x1="635" y1="1245" x2="635" y2="1305" stroke="var(--accent-cyan)" stroke-width="2.6"/>
+          <line x1="995" y1="1245" x2="995" y2="1305" stroke="var(--accent-cyan)" stroke-width="2.6"/>
+
+          <!-- ================= ANIMATED SYMMETRIC STATIC ROUTE OVERLAY ================= -->
+          <g id="route-overlay" class="route-overlay visible">
+            <!-- Forward: BD24 (305,178) -> QFX (305,318 -> 380,318) -> EX4600 (380,526 -> 275,526) -> BD2 (275,740 -> 295,740) -> SLB17 (295,900) -> back up VLAN 145 (315,900 -> 315,765 -> 175,765) -> EX2300-N05 (175,1095 -> 240,1145 -> 240,1305) -->
+            <path class="flow-go" d="M 292 178 L 292 325 L 368 325 L 368 532 L 263 532 L 263 752 L 285 752 L 285 898" marker-end="url(#arr-amber)"/>
+            <path class="flow-go" d="M 308 898 L 308 775 L 165 775 L 165 1100 L 242 1150 L 242 1302" marker-end="url(#arr-amber)"/>
+            <!-- Return: EX4600 vme (.46) -> BD2 (.102.254) -> SLB17 (.145.247) -> BD24 (.70.233) -->
+            <path class="flow-ret" d="M 270 1302 L 270 1150 L 188 1095 L 188 788 L 322 788 L 322 898" marker-end="url(#arr-blue)"/>
+            <path class="flow-ret" d="M 336 898 L 336 735 L 288 735 L 288 518 L 394 518 L 394 312 L 318 312 L 318 182" marker-end="url(#arr-blue)"/>
+          </g>
+
+          <!-- ================= NODES ================= -->
+
+          <!-- N1: BD24_EX9214_1_RE0 -->
+          <g class="node-group" id="node-bd24" data-vlans="v1070 static" onclick="selectItem('bd24')">
+            <rect class="node-box" x="125" y="58" width="360" height="120" rx="12" fill="var(--node-fill)" stroke="var(--accent-amber)" stroke-width="2.4"/>
+            <rect x="125" y="58" width="360" height="28" rx="12" fill="rgba(245, 158, 11, 0.18)"/>
+            <text x="142" y="77" fill="var(--accent-amber)" font-size="13" font-weight="800">★ BD24_EX9214_1_RE0 (台北核心 1)</text>
+            <text x="142" y="104" fill="var(--text-primary)" font-size="11.5" font-family="monospace">Static: 192.168.102.0/24 ➔ 10.80.70.238</text>
+            <text x="142" y="124" fill="var(--accent-green)" font-size="11.5" font-weight="700" font-family="monospace">irb.1070: 10.80.70.234/29 (VIP .233 Master)</text>
+            <text x="142" y="144" fill="var(--text-secondary)" font-size="11">v1070 VSTP: Prio 32k｜RP: ae6 (Cost 1000)</text>
+            <text x="142" y="163" fill="var(--text-muted)" font-size="10.5">Mgmt: 10.80.64.250｜OSPF Area 10.81.0.0</text>
+          </g>
+
+          <!-- N2: BD25_EX9214_2_RE0 -->
+          <g class="node-group" id="node-bd25" data-vlans="v1070 static" onclick="selectItem('bd25')">
+            <rect class="node-box" x="795" y="58" width="360" height="120" rx="12" fill="var(--node-fill)" stroke="var(--accent-amber)" stroke-width="2"/>
+            <rect x="795" y="58" width="360" height="28" rx="12" fill="rgba(245, 158, 11, 0.14)"/>
+            <text x="812" y="77" fill="var(--accent-amber)" font-size="13" font-weight="800">★ BD25_EX9214_2_RE0 (台北核心 2)</text>
+            <text x="812" y="104" fill="var(--text-primary)" font-size="11.5" font-family="monospace">Static: 192.168.102.0/24 ➔ 10.80.70.238</text>
+            <text x="812" y="124" fill="var(--text-secondary)" font-size="11.5" font-family="monospace">irb.1070: 10.80.70.235/29 (VIP .233 Backup)</text>
+            <text x="812" y="144" fill="var(--text-secondary)" font-size="11">v1070 VSTP: Prio 8k｜RP: ae0｜ae6: BLK (2M)</text>
+            <text x="812" y="163" fill="var(--text-muted)" font-size="10.5">Mgmt: 10.80.64.251｜備援經 ae0 走 BD24</text>
+          </g>
+
+          <!-- N3: BD19_QFX5100-96S -->
+          <g class="node-group" id="node-qfx" data-vlans="v1070" onclick="selectItem('qfx')">
+            <rect class="node-box" x="200" y="275" width="880" height="87" rx="12" fill="var(--node-root-fill)" stroke="var(--accent-blue)" stroke-width="2.4"/>
+            <text x="220" y="301" fill="var(--accent-blue)" font-size="13.5" font-weight="800">BD19_QFX5100-96S｜台北跨機房專線交換器（★ VLAN 1070 VSTP Root Bridge, Prio 4k）</text>
+            <text x="220" y="324" fill="var(--text-primary)" font-size="11.5">Pure L2 二層專線橋接（無 192.168.102.0/24 L3 路由）｜Bridge ID: <tspan font-family="monospace">5166.40:8f:9d:4f:78:42</tspan></text>
+            <text x="220" y="345" fill="var(--text-secondary)" font-size="11">VLAN 1070 Tagged (全 DP FWD): ae0 (往 BD24)、ae1 (往 BD25)、xe-0/0/45 (專線 1)、xe-1/0/93 (專線 2)</text>
+          </g>
+
+          <!-- N4: BD22_FW201F_EX4600 (L2 Transit) -->
+          <g class="node-group" id="node-ex4600_l2" data-vlans="v1070 v145" onclick="selectItem('ex4600')">
+            <rect class="node-box" x="165" y="476" width="440" height="100" rx="12" fill="var(--node-fill)" stroke="var(--accent-blue)" stroke-width="2"/>
+            <text x="183" y="502" fill="var(--accent-blue)" font-size="13" font-weight="800">BD22_FW201F_EX4600（高雄專線 L2 介接層）</text>
+            <text x="183" y="524" fill="var(--text-primary)" font-size="11.3">資料面 Pure L2 透傳 VLAN 1070 &amp; VLAN 145（Prio 32k）</text>
+            <text x="183" y="544" fill="var(--text-secondary)" font-size="11">• v1070: RP = xe-0/0/23 (Cost 2k)｜ae2, ae3 = DP FWD</text>
+            <text x="183" y="562" fill="var(--text-secondary)" font-size="11">• v145 : RP = ae2 (往 BD2, Cost 1k)｜ae3 = DP (Cost 2M)</text>
+          </g>
+
+          <!-- N5: BD2_EX9208_RE0 -->
+          <g class="node-group" id="node-bd2" data-vlans="v1070 v145 v102 static" onclick="selectItem('bd2')">
+            <rect class="node-box" x="125" y="675" width="360" height="127" rx="12" fill="var(--node-root-fill)" stroke="var(--accent-amber)" stroke-width="2.6"/>
+            <rect x="125" y="675" width="360" height="28" rx="12" fill="rgba(245, 158, 11, 0.2)"/>
+            <text x="142" y="694" fill="var(--accent-amber)" font-size="13" font-weight="800">★ BD2_EX9208_RE0 (高雄核心 1 / Master)</text>
+            <text x="142" y="719" fill="var(--accent-cyan)" font-size="11.3" font-weight="700" font-family="monospace">Direct irb.102: 192.168.102.253 (VIP .254)</text>
+            <text x="142" y="738" fill="var(--accent-green)" font-size="11.3" font-weight="700" font-family="monospace">Direct irb.145: 10.81.145.253 (VIP .254)</text>
+            <text x="142" y="757" fill="var(--text-primary)" font-size="11" font-family="monospace">回程 Static: 10.80.x.0/24 ➔ 10.81.145.247</text>
+            <text x="142" y="776" fill="var(--accent-amber)" font-size="10.6" font-weight="700">★ VLAN 102 &amp; 145 VSTP Root (4k)｜v1070 Sec-Root (4k)</text>
+            <text x="142" y="793" fill="var(--text-muted)" font-size="10.3">v1070 RP: ae4 (Cost 3000)｜v102/v145 全埠 DP FWD</text>
+          </g>
+
+          <!-- N6: BD3_EX9208_RE0 -->
+          <g class="node-group" id="node-bd3" data-vlans="v1070 v145 v102 static" onclick="selectItem('bd3')">
+            <rect class="node-box" x="795" y="675" width="360" height="127" rx="12" fill="var(--node-fill)" stroke="var(--accent-amber)" stroke-width="2"/>
+            <rect x="795" y="675" width="360" height="28" rx="12" fill="rgba(245, 158, 11, 0.14)"/>
+            <text x="812" y="694" fill="var(--accent-amber)" font-size="13" font-weight="800">★ BD3_EX9208_RE0 (高雄核心 2 / Backup)</text>
+            <text x="812" y="719" fill="var(--text-primary)" font-size="11.3" font-family="monospace">Direct irb.102: 192.168.102.252 (Prio 150)</text>
+            <text x="812" y="738" fill="var(--text-secondary)" font-size="11.3" font-family="monospace">Direct irb.145: 10.81.145.252 (Prio 150)</text>
+            <text x="812" y="757" fill="var(--text-primary)" font-size="11" font-family="monospace">回程 Static: 10.80.x.0/24 ➔ 10.81.145.247</text>
+            <text x="812" y="776" fill="var(--text-secondary)" font-size="10.6">VSTP (32k): 1070/145/102 Root Port 皆為 ae0</text>
+            <text x="812" y="793" fill="var(--accent-red)" font-size="10.3" font-weight="700">BLK: v1070(ae4, xe-2/1/17)｜v145(ae4, ae1)</text>
+          </g>
+
+          <!-- N7: SLB17 (Active) -->
+          <g class="node-group" id="node-slb17" data-vlans="v1070 v145 static" onclick="selectItem('slb17')">
+            <rect class="node-box" x="125" y="900" width="360" height="115" rx="12" fill="var(--node-fill)" stroke="var(--accent-green)" stroke-width="2.6"/>
+            <rect x="125" y="900" width="360" height="28" rx="12" fill="rgba(34, 197, 94, 0.2)"/>
+            <text x="142" y="919" fill="var(--accent-green)" font-size="13" font-weight="800">★ SLB17｜跨 VLAN 靜態路由中繼 (Active)</text>
+            <text x="142" y="944" fill="var(--accent-amber)" font-size="11.4" font-weight="700" font-family="monospace">ip route 192.168.102.0 /24 10.81.145.254</text>
+            <text x="142" y="963" fill="var(--text-primary)" font-size="11.2" font-family="monospace">ve 1070: 10.80.70.236 (Floating .238)</text>
+            <text x="142" y="982" fill="var(--text-primary)" font-size="11.2" font-family="monospace">ve 145 : 10.81.145.249 (Floating .247)</text>
+            <text x="142" y="1001" fill="var(--text-muted)" font-size="10.5">回程 Static: 10.80.x.0/24 ➔ 10.80.70.233｜Non-STP</text>
+          </g>
+
+          <!-- N8: SLB18 (Standby) -->
+          <g class="node-group" id="node-slb18" data-vlans="v1070 v145 static" onclick="selectItem('slb18')">
+            <rect class="node-box" x="795" y="900" width="360" height="115" rx="12" fill="var(--node-fill)" stroke="var(--accent-amber)" stroke-width="2"/>
+            <rect x="795" y="900" width="360" height="28" rx="12" fill="rgba(245, 158, 11, 0.14)"/>
+            <text x="812" y="919" fill="var(--accent-amber)" font-size="13" font-weight="800">★ SLB18｜跨 VLAN 靜態路由備援 (Standby)</text>
+            <text x="812" y="944" fill="var(--text-primary)" font-size="11.4" font-family="monospace">ip route 192.168.102.0 /24 10.81.145.254</text>
+            <text x="812" y="963" fill="var(--text-secondary)" font-size="11.2" font-family="monospace">ve 1070: 10.80.70.237｜ve 145: .145.250</text>
+            <text x="812" y="982" fill="var(--text-secondary)" font-size="11">HA Standby (Prio 100)｜Non-STP 二層透傳 BPDU</text>
+            <text x="812" y="1001" fill="var(--accent-red)" font-size="10.5">使對端 BD3 ae1 於 VLAN 145 自動進入 ALT BLK</text>
+          </g>
+
+          <!-- ================= VLAN 102 ACCESS SWITCHES & ENDPOINTS ================= -->
+
+          <!-- N9: BD10-2_EX2300-N05 -->
+          <g class="node-group" id="node-n05" data-vlans="v102" onclick="selectItem('n05')">
+            <rect class="node-box" x="95" y="1145" width="330" height="100" rx="12" fill="var(--node-fill)" stroke="var(--accent-cyan)" stroke-width="2.2"/>
+            <text x="113" y="1170" fill="var(--accent-cyan)" font-size="12.8" font-weight="800">BD10-2_EX2300-N05 (192.168.102.227)</text>
+            <text x="113" y="1191" fill="var(--accent-green)" font-size="11" font-family="monospace">• ge-0/1/2 (往 BD2 ge-4/0/0): ROOT FWD</text>
+            <text x="113" y="1210" fill="var(--accent-red)" font-size="11" font-weight="700" font-family="monospace">• ge-0/1/3 (往 BD3 ge-4/0/0): ✕ ALT BLK</text>
+            <text x="113" y="1229" fill="var(--text-muted)" font-size="10.5">BID: 32870.5800bb99bca0｜FWD: ge-0/0/12,13,16~19</text>
+          </g>
+
+          <!-- N10: BD10-3_EX2300-N07 -->
+          <g class="node-group" id="node-n07" data-vlans="v102" onclick="selectItem('n07')">
+            <rect class="node-box" x="475" y="1145" width="330" height="100" rx="12" fill="var(--node-fill)" stroke="var(--accent-cyan)" stroke-width="2"/>
+            <text x="493" y="1170" fill="var(--accent-cyan)" font-size="12.8" font-weight="800">BD10-3_EX2300-N07 (192.168.102.228)</text>
+            <text x="493" y="1191" fill="var(--accent-green)" font-size="11" font-family="monospace">• ge-0/1/2 (往 BD2 ge-4/0/1): ROOT FWD</text>
+            <text x="493" y="1210" fill="var(--accent-red)" font-size="11" font-weight="700" font-family="monospace">• ge-0/1/3 (往 BD3 ge-4/0/1): ✕ ALT BLK</text>
+            <text x="493" y="1229" fill="var(--text-muted)" font-size="10.5">BID: 32870.5800bb99cba0｜Cost: 9,000,000</text>
+          </g>
+
+          <!-- N11: BD10-1_EX2300-G05 -->
+          <g class="node-group" id="node-g05" data-vlans="v102" onclick="selectItem('g05')">
+            <rect class="node-box" x="855" y="1145" width="330" height="100" rx="12" fill="var(--node-fill)" stroke="var(--accent-cyan)" stroke-width="2"/>
+            <text x="873" y="1170" fill="var(--accent-cyan)" font-size="12.8" font-weight="800">BD10-1_EX2300-G05 (192.168.102.226)</text>
+            <text x="873" y="1191" fill="var(--accent-green)" font-size="11" font-family="monospace">• ge-0/1/2 (往 BD2 ge-4/0/2): ROOT FWD</text>
+            <text x="873" y="1210" fill="var(--accent-red)" font-size="11" font-weight="700" font-family="monospace">• ge-0/1/3 (往 BD3 ge-4/0/2): ✕ ALT BLK</text>
+            <text x="873" y="1229" fill="var(--text-muted)" font-size="10.5">BID: 32870.5800bb99b340｜FWD: ge-0/0/9, 11</text>
+          </g>
+
+          <!-- N12: EX4600 vme.0 (.46) Static Route Managed Host -->
+          <g class="node-group" id="node-ex4600_mgmt" data-vlans="v102 static" onclick="selectItem('ex4600_mgmt')">
+            <rect class="node-box" x="75" y="1305" width="370" height="80" rx="11" fill="var(--node-root-fill)" stroke="var(--accent-amber)" stroke-width="2.4"/>
+            <text x="92" y="1329" fill="var(--accent-amber)" font-size="12.3" font-weight="800">★ BD22_FW201F_EX4600 管理口 (192.168.102.46)</text>
+            <text x="92" y="1350" fill="var(--text-primary)" font-size="11" font-family="monospace">Static: 0.0.0.0/0 &amp; 13 筆台北網管 ➔ .102.254</text>
+            <text x="92" y="1369" fill="var(--text-secondary)" font-size="10.4">同櫃亦接 A10 (.47~.49) &amp; Brocade (.153~.154)</text>
+          </g>
+
+          <!-- N13: Direct & Other VLAN 102 Managed Devices -->
+          <g class="node-group" id="node-oob_other" data-vlans="v102" onclick="selectItem('oob_other')">
+            <rect class="node-box" x="475" y="1305" width="710" height="80" rx="11" fill="var(--node-fill)" stroke="var(--border-color)" stroke-width="1.8"/>
+            <text x="495" y="1329" fill="var(--text-primary)" font-size="12.3" font-weight="800">VLAN 102 其他直連與受管設備群（Default Gateway 皆指向 VRRP VIP 192.168.102.254）</text>
+            <text x="495" y="1350" fill="var(--text-secondary)" font-size="10.8" font-family="monospace">• BD2 直連: FG (.250@ge-4/3/5, .251@ge-5/3/7)、KH_SN2600B_2 (.152@ge-5/2/0)、.26@ge-5/3/9</text>
+            <text x="495" y="1369" fill="var(--text-secondary)" font-size="10.8" font-family="monospace">• BD3 直連: KH_SN2600B_1 (.151@ge-5/2/0)、.33@ge-5/1/8、.35@ge-5/1/9｜G05 下接: .31</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Inspector Sidebar -->
+      <aside class="inspector-card">
+        <div class="inspector-header">
+          <div class="inspector-tag" id="insp-type">節點 / 鏈路詳細資訊</div>
+          <div class="inspector-title" id="insp-title">★ SLB17 (Active)</div>
+        </div>
+        <div class="kv-list" id="insp-body"></div>
+      </aside>
+    </div>
+
+    <!-- Bottom Tables -->
+    <div class="info-grid">
+      <section class="panel">
+        <h2>📌 所有配置 192.168.102.0/24 靜態路由 / 閘道之設備清單</h2>
+        <table>
+          <thead>
+            <tr><th>設備名稱</th><th>機房</th><th>路由指令 / 介面設定</th><th>狀態</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>BD24_EX9214_1</code></td><td>台北</td>
+              <td><code>route 192.168.102.0/24 next-hop 10.80.70.238</code><br><small>出介面：<code>irb.1070</code> (VIP <code>10.80.70.233</code> Master)</small></td>
+              <td><span class="pill pill-static">Static/5</span></td>
+            </tr>
+            <tr>
+              <td><code>BD25_EX9214_2</code></td><td>台北</td>
+              <td><code>route 192.168.102.0/24 next-hop 10.80.70.238</code><br><small>出介面：<code>irb.1070</code> (經 <code>ae0</code> 往 BD24)</small></td>
+              <td><span class="pill pill-static">Static/5</span></td>
+            </tr>
+            <tr>
+              <td><code>SLB17</code> (Active)</td><td>高雄</td>
+              <td><code>ip route 192.168.102.0 /24 10.81.145.254</code><br><small><code>ve 1070</code> (<code>.238</code>) 收 ➔ <code>ve 145</code> (<code>.247</code>) 出</small></td>
+              <td><span class="pill pill-static">Static [1/0]</span></td>
+            </tr>
+            <tr>
+              <td><code>SLB18</code> (Standby)</td><td>高雄</td>
+              <td><code>ip route 192.168.102.0 /24 10.81.145.254</code><br><small>HA Standby 備援路由</small></td>
+              <td><span class="pill pill-static">Static [1/0]</span></td>
+            </tr>
+            <tr>
+              <td><code>BD2_EX9208</code></td><td>高雄</td>
+              <td><code>irb.102</code>: <code>192.168.102.253/24</code> (<strong>VIP <code>.254</code> Prio 200</strong>)<br><small>回程台北：<code>static 10.80.x.0/24 ➔ 10.81.145.247</code></small></td>
+              <td><span class="pill pill-direct">Direct + Static</span></td>
+            </tr>
+            <tr>
+              <td><code>BD3_EX9208</code></td><td>高雄</td>
+              <td><code>irb.102</code>: <code>192.168.102.252/24</code> (VIP <code>.254</code> Prio 150)<br><small>回程台北：<code>static 10.80.x.0/24 ➔ 10.81.145.247</code></small></td>
+              <td><span class="pill pill-direct">Direct + Static</span></td>
+            </tr>
+            <tr>
+              <td><code>BD22_EX4600</code></td><td>高雄</td>
+              <td><code>vme.0</code>: <code>192.168.102.46/24</code><br><small><code>0.0.0.0/0</code> 及 13 筆台北網管 Static ➔ <code>192.168.102.254</code></small></td>
+              <td><span class="pill pill-static">Static/5 回程</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="panel">
+        <h2>🛡️ 跨三段 VLAN (1070 / 145 / 102) VSTP Root 與 Block 埠總表</h2>
+        <table>
+          <thead>
+            <tr><th>VLAN</th><th>VSTP Root Bridge</th><th>阻斷設備與介面 (Block Port)</th><th>Cost / 角色</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>VLAN 1070</strong><br><small>(跨機房專線)</small></td>
+              <td><code>BD19_QFX5100</code> (4k)<br><small>Sec: <code>BD2_EX9208</code> (4k)</small></td>
+              <td>• <code>BD25_EX9214</code> <code>ae6</code><br>• <code>BD3_EX9208</code> <code>ae4</code><br>• <code>BD3_EX9208</code> <code>xe-2/1/17</code></td>
+              <td><span class="pill pill-blk">2M / ALT BLK</span><br><span class="pill pill-blk">5M / ALT BLK</span><br><span class="pill pill-blk">2M / ALT BLK</span></td>
+            </tr>
+            <tr>
+              <td><strong>VLAN 145</strong><br><small>(SLB 折返段)</small></td>
+              <td><code>BD2_EX9208</code> (4k)<br><small><code>4241.b4:f9:5d:c2:6a:e8</code></small></td>
+              <td>• <code>BD3_EX9208</code> <code>ae4</code> (往 EX4600)<br>• <code>BD3_EX9208</code> <code>ae1</code> (往 SLB18)</td>
+              <td><span class="pill pill-blk">2M / ALT BLK</span><br><span class="pill pill-blk">2M / ALT BLK</span></td>
+            </tr>
+            <tr>
+              <td><strong>VLAN 102</strong><br><small>(高雄網管段)</small></td>
+              <td><code>BD2_EX9208</code> (4k)<br><small><code>4198.b4:f9:5d:c2:6a:e8</code></small></td>
+              <td>• <code>BD10-2_EX2300-N05</code> <code>ge-0/1/3</code><br>• <code>BD10-3_EX2300-N07</code> <code>ge-0/1/3</code><br>• <code>BD10-1_EX2300-G05</code> <code>ge-0/1/3</code></td>
+              <td><span class="pill pill-blk">9M / ALT BLK</span><br><span class="pill pill-blk">9M / ALT BLK</span><br><span class="pill pill-blk">9M / ALT BLK</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const DETAILS = {
+      bd24: {
+        type: "台北核心交換器 1｜靜態路由起點",
+        title: "BD24_EX9214_1_RE0 (10.80.64.250)",
+        items: [
+          { k: "192.168.102.0/24 靜態路由", v: "set routing-options static route 192.168.102.0/24 next-hop 10.80.70.238\n路由表狀態：*[Static/5] via irb.1070" },
+          { k: "VLAN 1070 閘道配置", v: "irb.1070 = 10.80.70.234/29\nVRRP Group 70 VIP = 10.80.70.233 (Master, Prio 200)" },
+          { k: "VLAN 1070 VSTP 狀態", v: "Bridge Priority: 32,768｜BID: 33838.28:b8:29:8d:90:f0\n• ae6 (往 QFX5100 ae0): Cost 1000 [FWD ROOT]\n• ae0 (往 BD25 ae0): Cost 1000 [FWD DESG]" }
+        ]
+      },
+      bd25: {
+        type: "台北核心交換器 2｜靜態路由備援",
+        title: "BD25_EX9214_2_RE0 (10.80.64.251)",
+        items: [
+          { k: "192.168.102.0/24 靜態路由", v: "set routing-options static route 192.168.102.0/24 next-hop 10.80.70.238\n路由表狀態：*[Static/5] via irb.1070" },
+          { k: "VLAN 1070 閘道配置", v: "irb.1070 = 10.80.70.235/29\nVRRP Group 70 VIP = 10.80.70.233 (Backup, Prio 100)" },
+          { k: "VLAN 1070 VSTP 狀態", v: "Bridge Priority: 8,192 (8k)\n• ae0 (往 BD24): Cost 1000 [FWD ROOT]\n• ae6 (往 QFX5100 ae1): Cost 2,000,000 [✕ BLK ALT]" }
+        ]
+      },
+      qfx: {
+        type: "跨機房專線交換器｜VLAN 1070 VSTP Root",
+        title: "BD19_QFX5100-96S (10.80.64.10)",
+        items: [
+          { k: "角色說明", v: "Pure L2 二層橋接交換器（無 192.168.102.0/24 路由表項）\n負責將台北 EX9214 的 VLAN 1070 流量送入北高 10G-LR 光纖專線。" },
+          { k: "VLAN 1070 VSTP Root", v: "Bridge Priority: 4,096 (4k) ★ 全網 Root\nBridge ID: 5166.40:8f:9d:4f:78:42\nae0, ae1, xe-0/0/45, xe-1/0/93 全數為 [FWD DESG]" }
+        ]
+      },
+      ex4600: {
+        type: "高雄專線介接交換器 (資料面 L2)",
+        title: "BD22_FW201F_EX4600",
+        items: [
+          { k: "資料面二層角色", v: "承載北高專線 1 (xe-0/0/23) 之 VLAN 1070 流量，並與 BD2/BD3 互連 VLAN 1070 & VLAN 145。" },
+          { k: "VSTP 實測狀態", v: "• VLAN 1070: xe-0/0/23 [RP FWD, Cost 2k]、ae2 [DP FWD]、ae3 [DP FWD, Cost 20k]\n• VLAN 145 : ae2 [RP FWD, Cost 1k]、ae3 [DP FWD, Cost 2M]" }
+        ]
+      },
+      bd2: {
+        type: "高雄核心 1｜VLAN 102/145 VRRP Master & VSTP Root",
+        title: "BD2_EX9208_RE0 (192.168.102.253)",
+        items: [
+          { k: "直連網段與 VRRP Master", v: "• irb.102 = 192.168.102.253/24 (VIP 192.168.102.254, Prio 200 Master)\n• irb.145 = 10.81.145.253/24 (VIP 10.81.145.254, Prio 200 Master)" },
+          { k: "回程往台北靜態路由", v: "10.80.42.0/25, 10.80.52.0/24, 10.80.64.0~77.0/24 等 18 筆靜態路由：\nnext-hop 10.81.145.247 (指向 SLB17 VLAN 145 VIP)" },
+          { k: "三段 VSTP 全部設定 4k", v: "• VLAN 102 : Root Bridge (4198.b4:f9:5d:c2:6a:e8)，全埠 DP FWD\n• VLAN 145 : Root Bridge (4241.b4:f9:5d:c2:6a:e8)，全埠 DP FWD\n• VLAN 1070: Secondary Root (4k)，Root Port = ae4 (Cost 3000)" }
+        ]
+      },
+      bd3: {
+        type: "高雄核心 2｜VRRP Backup & 多重防環阻斷節點",
+        title: "BD3_EX9208_RE0 (192.168.102.252)",
+        items: [
+          { k: "直連網段與 VRRP Backup", v: "• irb.102 = 192.168.102.252/24 (VIP 192.168.102.254, Prio 150)\n• irb.145 = 10.81.145.252/24 (VIP 10.81.145.254, Prio 150)\n• 回程台北 Static 亦全數指向 next-hop 10.81.145.247" },
+          { k: "三段 VSTP 實測阻斷埠", v: "• VLAN 1070: RP = ae0｜✕ BLK = ae4 (5M), xe-2/1/17 (2M)\n• VLAN 145 : RP = ae0｜✕ BLK = ae4 (2M), ae1 (2M，因 SLB 透傳 BPDU)\n• VLAN 102 : RP = ae0｜ge-4/0/0~2 設 Cost 2M (由下游 EX2300 阻斷)" }
+        ]
+      },
+      slb17: {
+        type: "跨機房靜態路由核心樞紐 (HA Active)",
+        title: "SLB17 (HA Group 1 Active, Prio 200)",
+        items: [
+          { k: "去程靜態路由 (往高雄網管)", v: "ip route 192.168.102.0 /24 10.81.145.254\n路由表：S 192.168.102.0/24 [1/0] via 10.81.145.254, ve 145" },
+          { k: "回程靜態路由 (往台北各網段)", v: "ip route 10.80.64.0~77.0 /24 10.80.70.233 (指向 BD24 VRRP VIP)" },
+          { k: "介面與 Floating VIP", v: "• ve 1070: 10.80.70.236/29｜Floating VIP: 10.80.70.238\n• ve 145 : 10.81.145.249/24｜Floating VIP: 10.81.145.247\n• trunk 2 (eth 17, 18) 對接 BD2 ae1 (Tagged 1070, 145)" }
+        ]
+      },
+      slb18: {
+        type: "跨機房靜態路由備援 (HA Standby)",
+        title: "SLB18 (HA Group 1 Standby, Prio 100)",
+        items: [
+          { k: "靜態路由配置", v: "ip route 192.168.102.0 /24 10.81.145.254\nip route 10.80.64.0~77.0 /24 10.80.70.233" },
+          { k: "介面與 STP 互動細節", v: "ve 1070: 10.80.70.237｜ve 145: 10.81.145.250\ntrunk 2 (eth 17, 18) 對接 BD3 ae1。因 SLB 不參與 STP 且二層透傳 BPDU，BD3 ae1 在 VLAN 145 收到 BD2 Root BPDU 後自動進入 ALT BLK。" }
+        ]
+      },
+      n05: {
+        type: "高雄網管接入交換器 (N05 機櫃)",
+        title: "BD10-2_EX2300-N05 (192.168.102.227)",
+        items: [
+          { k: "VLAN 102 VSTP 雙上行狀態", v: "• ge-0/1/2 (對接 BD2 ge-4/0/0): Cost 9,000,000 [FWD ROOT]\n• ge-0/1/3 (對接 BD3 ge-4/0/0): Cost 9,000,000 [✕ BLK ALT]" },
+          { k: "下行連接之關鍵受管設備", v: "• ge-0/0/16: BD22_FW201F_EX4600 em0 (192.168.102.46)\n• 同交換器下接 A10 (.47~.49) 與 Brocade (.153~.154)" }
+        ]
+      },
+      n07: {
+        type: "高雄網管接入交換器 (N07 機櫃)",
+        title: "BD10-3_EX2300-N07 (192.168.102.228)",
+        items: [
+          { k: "VLAN 102 VSTP 雙上行狀態", v: "• ge-0/1/2 (對接 BD2 ge-4/0/1): Cost 9,000,000 [FWD ROOT]\n• ge-0/1/3 (對接 BD3 ge-4/0/1): Cost 9,000,000 [✕ BLK ALT]" },
+          { k: "下行活躍埠", v: "ge-0/0/1~5, 8~12, 14, 16 [FWD DESG]" }
+        ]
+      },
+      g05: {
+        type: "高雄網管接入交換器 (G05 機櫃)",
+        title: "BD10-1_EX2300-G05 (192.168.102.226)",
+        items: [
+          { k: "VLAN 102 VSTP 雙上行狀態", v: "• ge-0/1/2 (對接 BD2 ge-4/0/2): Cost 9,000,000 [FWD ROOT]\n• ge-0/1/3 (對接 BD3 ge-4/0/2): Cost 9,000,000 [✕ BLK ALT]" },
+          { k: "下行活躍埠與 ARP", v: "ge-0/0/9, ge-0/0/11 [FWD DESG]（含設備 192.168.102.31）" }
+        ]
+      },
+      ex4600_mgmt: {
+        type: "192.168.102.0/24 受管設備靜態回程代表",
+        title: "BD22_FW201F_EX4600 (vme.0: 192.168.102.46)",
+        items: [
+          { k: "實體接線位置", v: "EX4600 em0 (vme.0) ➔ BD10-2_EX2300-N05 ge-0/0/16 (Access VLAN 102)" },
+          { k: "指向 192.168.102.254 之靜態路由", v: "• 0.0.0.0/0 ➔ 192.168.102.254\n• 10.80.42.133/32, 10.80.67.7/28/54/55/59/61/204/228\n• 10.80.72.221/32 (跳板機), 10.80.72.224/31, 10.80.72.231/32, 10.80.74.32/27\n全數經 vme.0 送往 BD2 VRRP VIP 192.168.102.254" }
+        ]
+      },
+      oob_other: {
+        type: "VLAN 102 直連終端設備群 (ARP 實測)",
+        title: "192.168.102.0/24 其他活躍管理節點",
+        items: [
+          { k: "BD2_EX9208 直連 Access 埠", v: "• ge-4/3/5: 192.168.102.250 (FortiGate 00:09:0f:09:00:03)\n• ge-5/3/7: 192.168.102.251 (FortiGate 00:09:0f:09:1a:00)\n• ge-5/2/0: 192.168.102.152 (KH_SN2600B_2 MGMT)\n• ge-5/3/9: 192.168.102.26" },
+          { k: "BD3_EX9208 直連 Access 埠", v: "• ge-5/2/0: 192.168.102.151 (KH_SN2600B_1 MGMT)\n• ge-5/1/8: 192.168.102.33\n• ge-5/1/9: 192.168.102.35" }
+        ]
+      },
+      link_9214_ae0: { type: "台北核心互連", title: "BD24 ae0 ↔ BD25 ae0", items: [{ k: "參數", v: "4x10G LACP｜Tag 1070｜BD24 DP ↔ BD25 RP (Cost 1000)" }] },
+      link_bd24_qfx: { type: "台北主用上行", title: "BD24 ae6 ↔ QFX5100 ae0", items: [{ k: "參數", v: "4x10G LACP｜Tag 1070｜BD24 RP ↔ QFX DP (Cost 1000)" }] },
+      link_bd25_qfx: { type: "台北備援上行 (STP 阻斷)", title: "BD25 ae6 ↔ QFX5100 ae1", items: [{ k: "阻斷原因", v: "BD25 ae6 設 Cost 2,000,000，於 VLAN 1070 成為 ALT BLK。" }] },
+      link_wan1: { type: "北高主用光纖專線 1", title: "QFX5100 xe-0/0/45 ↔ EX4600 xe-0/0/23", items: [{ k: "參數", v: "10G-LR｜Tag 1070｜EX4600 Root Port (Cost 2000)" }] },
+      link_wan2: { type: "北高備援光纖專線 2 (STP 阻斷)", title: "QFX5100 xe-1/0/93 ↔ BD3 xe-2/1/17", items: [{ k: "阻斷原因", v: "BD3 xe-2/1/17 設 Cost 2,000,000；因 BD2 為 4k 且走專線 1 總 Cost 僅 4000，實測 BD3 xe-2/1/17 為 ALT BLK。" }] },
+      link_4600_bd2: { type: "高雄核心主上行", title: "EX4600 ae2 ↔ BD2 ae4", items: [{ k: "雙 VLAN 角色互補", v: "• VLAN 1070: EX4600 ae2 [DP] ➔ BD2 ae4 [RP]\n• VLAN 145 : BD2 ae4 [DP] ➔ EX4600 ae2 [RP]" }] },
+      link_4600_bd3: { type: "高雄核心備援鏈路 (雙 VLAN 阻斷)", title: "EX4600 ae3 ↔ BD3 ae4", items: [{ k: "阻斷狀態", v: "BD3 ae4 在 VLAN 1070 (Cost 5M) 與 VLAN 145 (Cost 2M) 雙雙處於 ALT BLK。" }] },
+      link_9208_ae0: { type: "高雄雙核心互連", title: "BD2 ae0 ↔ BD3 ae0", items: [{ k: "參數", v: "4x10G LACP (MTU 9192)｜同時承載 Tag 1070, 145, 102\nBD3 在此三個 VLAN 的 Root Port 皆為 ae0。" }] },
+      link_bd2_slb17: { type: "SLB17 路由折返主幹", title: "BD2 ae1 ↔ SLB17 trunk 2", items: [{ k: "封包折返說明", v: "Static Trunk (eth 17, 18)｜Tag 1070 & 145\n去程由 VLAN 1070 進 SLB17 (.238)，查靜態路由後由同一 Trunk 的 VLAN 145 送回 BD2 (.145.254)。" }] },
+      link_bd3_slb18: { type: "SLB18 備援鏈路", title: "BD3 ae1 ↔ SLB18 trunk 2", items: [{ k: "STP 細節", v: "• VLAN 1070: BD3 ae1 為 [FWD DESG]\n• VLAN 145 : BD3 ae1 設 Cost 2M，收到穿透 SLB 的 BD2 Root BPDU 後進入 [✕ BLK ALT]。" }] },
+      link_slb_ha: { type: "SLB HA 心跳線", title: "SLB17 eth 14 ↔ SLB18 eth 14", items: [{ k: "參數", v: "Untagged HA Heartbeat (1.1.1.249/30 ↔ 1.1.1.250/30)" }] },
+      link_v102_bd2: { type: "VLAN 102 主用下行", title: "BD2 ge-4/0/0~2 ➔ 3 台 EX2300 ge-0/1/2", items: [{ k: "參數", v: "BD2 為 VLAN 102 Root (4k)，三條下行皆為 DP FWD，對端 EX2300 ge-0/1/2 皆為 ROOT FWD。" }] },
+      link_v102_bd3: { type: "VLAN 102 備援下行 (EX2300 側阻斷)", title: "BD3 ge-4/0/0~2 ➔ 3 台 EX2300 ge-0/1/3", items: [{ k: "阻斷位置", v: "BD3 ge-4/0/0~2 設 Cost 2M [DP FWD]；三台 EX2300 的備援上行埠 ge-0/1/3 (Cost 9M) 全數進入 [✕ BLK ALT]。" }] },
+      link_n05_ex4600: { type: "受管設備接入線", title: "EX2300-N05 ge-0/0/16 ↔ EX4600 em0", items: [{ k: "參數", v: "Access VLAN 102 (FWD DESG)｜連接 192.168.102.46 管理介面。" }] }
+    };
+
+    function selectItem(id) {
+      const d = DETAILS[id];
+      if (!d) return;
+      document.querySelectorAll('.node-group').forEach(el => el.classList.remove('selected'));
+      const node = document.getElementById('node-' + id) ||
+                   (id === 'ex4600' ? document.getElementById('node-ex4600_l2') : null);
+      if (node) node.classList.add('selected');
+
+      document.getElementById('insp-type').textContent = d.type;
+      document.getElementById('insp-title').textContent = d.title;
+      document.getElementById('insp-body').innerHTML = d.items.map(item => `
+        <div class="kv-item">
+          <div class="kv-label">${item.k}</div>
+          <div class="kv-value">${item.v}</div>
+        </div>
+      `).join('');
+    }
+
+    function filterVlan(mode, btnEl) {
+      document.querySelectorAll('.vtab').forEach(b => b.classList.remove('active'));
+      btnEl.classList.add('active');
+
+      document.querySelectorAll('.node-group, .link-group').forEach(el => {
+        if (mode === 'all') {
+          el.classList.remove('dimmed');
+          return;
+        }
+        const tags = (el.getAttribute('data-vlans') || '').split(/\s+/);
+        if (tags.includes(mode)) {
+          el.classList.remove('dimmed');
+        } else {
+          el.classList.add('dimmed');
+        }
+      });
+    }
+
+    function toggleRoute() {
+      const ov = document.getElementById('route-overlay');
+      const btn = document.getElementById('btn-route');
+      ov.classList.toggle('visible');
+      btn.classList.toggle('active');
+    }
+
+    function toggleTheme() {
+      const root = document.documentElement;
+      root.setAttribute('data-theme', root.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+    }
+
+    selectItem('slb17');
+  </script>
+</body>
+</html>
