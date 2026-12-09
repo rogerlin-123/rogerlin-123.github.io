@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>路由選擇與路徑決策專業測驗</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        .font-mono-code {
+            font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        /* 自定義動畫與過渡效果 */
+        .fade-in {
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .option-btn {
+            transition: all 0.2s ease;
+        }
+        .option-btn:hover:not(:disabled) {
+            transform: translateX(5px);
+            background-color: #f3f4f6; /* Tailwind gray-100 */
+        }
+        .correct-ans {
+            background-color: #d1fae5 !important; /* green-100 */
+            border-color: #10b981 !important; /* green-500 */
+            color: #065f46 !important; /* green-900 */
+        }
+        .wrong-ans {
+            background-color: #fee2e2 !important; /* red-100 */
+            border-color: #ef4444 !important; /* red-500 */
+            color: #991b1b !important; /* red-900 */
+        }
+        /* CLI 捲軸美化 */
+        .cli-scroll::-webkit-scrollbar {
+            height: 8px;
+        }
+        .cli-scroll::-webkit-scrollbar-track {
+            background: #0f172a;
+            border-radius: 4px;
+        }
+        .cli-scroll::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        .cli-scroll::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center text-slate-800 p-3 sm:p-6">
+
+    <!-- 測驗主容器 -->
+    <div id="app-container" class="bg-white rounded-2xl shadow-xl w-full max-w-3xl overflow-hidden fade-in border border-slate-200/60">
+        
+        <!-- 頂部標題列 -->
+        <div class="bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white p-6 text-center">
+            <h1 class="text-2xl md:text-3xl font-bold flex items-center justify-center gap-3">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+                    <circle cx="6" cy="19" r="3"></circle>
+                    <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"></path>
+                    <circle cx="18" cy="5" r="3"></circle>
+                </svg>
+                <span>路由選擇與路徑決策專業測驗</span>
+            </h1>
+            <p class="text-blue-100 mt-2 text-xs sm:text-sm md:text-base font-medium">
+                挑戰 Longest Prefix Match、AD 管理距離、Cost/Metric 與多協定綜合選路
+            </p>
+        </div>
+
+        <!-- 內容區 -->
+        <div id="content-area" class="p-5 sm:p-6 md:p-8">
+            
+            <!-- 歡迎畫面 (預設顯示) -->
+            <div id="start-screen" class="text-center fade-in">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold mb-3 border border-blue-200">
+                    <span>CCNA / CCNP 實戰選路邏輯檢定</span>
+                </div>
+                <h2 class="text-xl md:text-2xl font-bold mb-5 text-slate-800">準備好測試你的路由器大腦了嗎？</h2>
+                
+                <ul class="text-left max-w-xl mx-auto space-y-3.5 mb-6 text-slate-600 bg-slate-50 p-5 rounded-xl border border-slate-200 text-sm md:text-base">
+                    <li class="flex items-start gap-3">
+                        <svg class="w-5 h-5 text-blue-600 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <span>從 <strong>50 題綜合情境題庫</strong>中隨機抽出 <strong>10 道單選題</strong>（採用抽牌堆機制，連續 5 輪測驗題目絕不重複）</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <svg class="w-5 h-5 text-blue-600 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <span>涵蓋 <strong>Longest Prefix Match</strong>（<code>/8</code> ~ <code>/32</code> 子網邊界計算）與多種協定（Static、OSPF、EIGRP、RIP、eBGP/iBGP、IS-IS）</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <svg class="w-5 h-5 text-blue-600 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <span>綜合考驗 <strong>AD 管理距離</strong>、<strong>Metric / Cost 計算</strong>、ECMP 負載平衡、Null0 黑洞路由與 BGP 路徑屬性決策</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <svg class="w-5 h-5 text-blue-600 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <span>內建模擬 <strong>CLI 路由表視窗</strong>，答題後立即顯示逐步推導解析</span>
+                    </li>
+                </ul>
+
+                <!-- 快速黃金法則提示卡 -->
+                <div class="max-w-xl mx-auto mb-8 bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs sm:text-sm text-amber-900 text-left flex items-start gap-2.5">
+                    <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <div>
+                        <span class="font-bold">作答預設基準：</span>若題目未額外聲明廠牌，預設以業界通用 <strong>Cisco IOS</strong> 標準管理距離（AD）與預設參數為準。
+                    </div>
+                </div>
+
+                <button onclick="startQuiz()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 px-10 rounded-full shadow-lg transition-transform transform hover:scale-105 active:scale-95 text-base">
+                    開始路由決策測驗
+                </button>
+            </div>
+
+            <!-- 測驗畫面 (初始隱藏) -->
+            <div id="quiz-screen" class="hidden fade-in">
+                <!-- 進度條與狀態列 -->
+                <div class="mb-5">
+                    <div class="flex justify-between items-center text-sm text-slate-500 mb-2 font-medium">
+                        <div class="flex items-center gap-2">
+                            <span id="question-counter" class="text-slate-700 font-semibold">問題 1 / 10</span>
+                            <span id="pool-badge" class="text-xs bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full border border-slate-200 hidden sm:inline-block">題庫剩餘 40 題</span>
+                        </div>
+                        <span id="score-display" class="text-blue-700 font-bold bg-blue-50 px-3 py-0.5 rounded-full border border-blue-100">目前分數：0</span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                        <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: 10%"></div>
+                    </div>
+                </div>
+
+                <!-- 題目文字 -->
+                <h3 id="question-text" class="text-lg sm:text-xl font-bold text-slate-800 mb-4 leading-relaxed">
+                    載入題目中...
+                </h3>
+
+                <!-- CLI 路由表 / 候選路徑程式碼區塊 (選填動態顯示) -->
+                <div id="code-block-wrapper" class="hidden mb-5 rounded-xl overflow-hidden border border-slate-700 shadow-md bg-slate-900">
+                    <div class="bg-slate-800 px-3.5 py-1.5 flex items-center justify-between border-b border-slate-700">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                            <span class="ml-2 text-xs text-slate-400 font-mono-code">Router# show routing-context</span>
+                        </div>
+                        <span class="text-[11px] text-slate-400 font-mono-code">RIB / Candidate Paths</span>
+                    </div>
+                    <pre id="code-block-content" class="cli-scroll font-mono-code text-emerald-400 text-xs sm:text-sm p-4 overflow-x-auto whitespace-pre leading-relaxed"></pre>
+                </div>
+
+                <!-- 選項列表 -->
+                <div id="options-container" class="space-y-3">
+                    <!-- 選項將由 JS 動態生成 -->
+                </div>
+
+                <!-- 解析區塊 (初始隱藏) -->
+                <div id="explanation-box" class="mt-6 p-4 sm:p-5 rounded-xl hidden text-sm md:text-base border border-blue-200 bg-blue-50/90 shadow-sm">
+                    <h4 class="font-bold text-blue-800 mb-2 flex items-center gap-2">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <span>選路決策逐步解析</span>
+                    </h4>
+                    <p id="explanation-text" class="text-blue-950 leading-relaxed whitespace-pre-line"></p>
+                </div>
+
+                <!-- 下一題 / 查看結果按鈕 -->
+                <div class="mt-7 flex justify-end">
+                    <button id="next-btn" onclick="nextQuestion()" class="hidden bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 px-7 rounded-xl shadow transition-colors">
+                        下一題 &rarr;
+                    </button>
+                    <button id="finish-btn" onclick="showResults()" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-7 rounded-xl shadow transition-colors">
+                        查看測驗結果 &rarr;
+                    </button>
+                </div>
+            </div>
+
+            <!-- 結果畫面 (初始隱藏) -->
+            <div id="result-screen" class="hidden text-center fade-in py-6 sm:py-8">
+                <div class="mb-6">
+                    <svg class="w-20 h-20 mx-auto text-yellow-400 mb-4 drop-shadow" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                    </svg>
+                    <h2 class="text-3xl font-bold text-slate-800 mb-2">測驗完成！</h2>
+                    <p class="text-slate-500">你的路由選擇與路徑決策專業評分</p>
+                </div>
+                
+                <div class="text-6xl font-black text-blue-600 mb-3">
+                    <span id="final-score">0</span><span class="text-3xl text-slate-400 font-bold"> / 100</span>
+                </div>
+                <p id="result-message" class="text-lg font-medium mb-4 text-slate-700 max-w-lg mx-auto"></p>
+                <p id="deck-status-msg" class="text-xs text-slate-400 mb-8"></p>
+
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <button onclick="resetQuiz()" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-transform transform hover:scale-105 active:scale-95">
+                        挑戰下一輪新題目 (不重複抽題)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript 題庫與測驗邏輯 -->
+    <script>
+        // 50 題綜合路由選擇與路徑決策專業題庫
+        const quizData = [
+            // =========================================================================
+            // 第一部分：三大黃金選路順序 & 子網路邊界 LPM 綜合陷阱題 (Q1 - Q15)
+            // =========================================================================
+            {
+                question: "路由器 R1 的路由表中存在以下四條有效路由。當收到目的 IP 為 10.1.2.70 的封包時，R1 會選擇哪一條路徑轉發？",
+                code: "S    10.0.0.0/8       [1/0]     via 192.168.1.1\nB    10.1.0.0/16      [20/0]    via 192.168.1.2\nO    10.1.2.0/24      [110/50]  via 192.168.1.3\nR    10.1.2.64/27     [120/8]   via 192.168.1.4",
+                options: [
+                    "via 192.168.1.1 (Static, AD=1 優先權最高)",
+                    "via 192.168.1.2 (eBGP, AD=20 次高)",
+                    "via 192.168.1.3 (OSPF, Metric 較佳且穩定)",
+                    "via 192.168.1.4 (RIP, /27 符合最長前綴匹配)"
+                ],
+                answer: 3,
+                explanation: "1. 區分 RIB 與 FIB 查表：這四條路由的「前綴長度皆不同」(/8, /16, /24, /27)，因此全部都會各自寫入路由表，不會互相比較 AD。\n2. 子網範圍驗證：10.1.2.64/27 的步長為 32 (256-224=32)，涵蓋範圍是 10.1.2.64 ~ 10.1.2.95。目的 IP 10.1.2.70 落在該範圍內。\n3. 最長前綴匹配 (LPM)：轉發封包時絕對優先看遮罩長度，/27 比 /24、/16、/8 更精確，即使它是 AD=120 的 RIP 路由，依然勝出！"
+            },
+            {
+                question: "承上題的路由表結構，若今天進入路由器的封包目的 IP 改為 10.1.2.98，請問路由器會將封包轉發給哪一個 Next-Hop？",
+                code: "S    10.0.0.0/8       [1/0]     via 192.168.1.1\nB    10.1.0.0/16      [20/0]    via 192.168.1.2\nO    10.1.2.0/24      [110/50]  via 192.168.1.3\nR    10.1.2.64/27     [120/8]   via 192.168.1.4",
+                options: [
+                    "via 192.168.1.4 (RIP /27)",
+                    "via 192.168.1.3 (OSPF /24)",
+                    "via 192.168.1.2 (eBGP /16)",
+                    "via 192.168.1.1 (Static /8)"
+                ],
+                answer: 1,
+                explanation: "1. 檢查最長的 /27 是否匹配：10.1.2.64/27 佔用 5 個主機位元 (2^5 = 32)，IP 範圍僅涵蓋 10.1.2.64 ~ 10.1.2.95。目的 IP 10.1.2.98 已經超出 .95 的邊界，因此「不匹配」該 /27 路由！\n2. 退而求其次檢查 /24：10.1.2.0/24 涵蓋 10.1.2.0 ~ 10.1.2.255，包含 10.1.2.98。\n3. 根據 LPM 原則，符合條件且前綴最長的是 /24，故走 OSPF 的 192.168.1.3。"
+            },
+            {
+                question: "路由器收到四個不同協定傳來的路由資訊如下。當封包目的端為 172.16.45.130 時，最終會由哪一個介面送出？",
+                code: "D    172.16.45.128/26 [90/28160] via 10.0.0.1, Gi0/0\nO    172.16.45.128/27 [110/20]   via 10.0.0.2, Gi0/1\nS    172.16.45.160/27 [1/0]      via 10.0.0.3, Gi0/2\nS*   0.0.0.0/0        [1/0]      via 10.0.0.4, Gi0/3",
+                options: [
+                    "Gi0/0 (EIGRP /26)",
+                    "Gi0/1 (OSPF /27)",
+                    "Gi0/2 (Static /27)",
+                    "Gi0/3 (Default Route)"
+                ],
+                answer: 1,
+                explanation: "1. 檢查兩個 /27 網段範圍 (步長 32)：\n   - OSPF 172.16.45.128/27 涵蓋 .128 ~ .159（172.16.45.130 命中此範圍！）\n   - Static 172.16.45.160/27 涵蓋 .160 ~ .191（不匹配 .130）\n2. EIGRP 172.16.45.128/26 涵蓋 .128 ~ .191（雖也匹配，但遮罩 /26 短於 /27）。\n3. 依據最長前綴匹配 (LPM)，/27 優於 /26，故由 Gi0/1 (OSPF) 轉發。"
+            },
+            {
+                question: "請觀察以下路由表，若有一封包目的位址為 192.168.10.61，路由器會選擇哪一個 Next-Hop？",
+                code: "O    192.168.10.0/24   [110/10] via 10.1.1.1\nD    192.168.10.32/27  [90/512] via 10.1.1.2\nR    192.168.10.48/28  [120/3]  via 10.1.1.3\nS    192.168.10.56/29  [1/0]    via 10.1.1.4",
+                options: [
+                    "10.1.1.4 (Static /29)",
+                    "10.1.1.3 (RIP /28)",
+                    "10.1.1.2 (EIGRP /27)",
+                    "10.1.1.1 (OSPF /24)"
+                ],
+                answer: 0,
+                explanation: "從最長遮罩開始逐一檢驗範圍是否涵蓋 .61：\n1. /29 (步長 8)：192.168.10.56/29 範圍為 .56 ~ .63。目的 IP .61 完美落在 .56 ~ .63 之間！\n2. 雖然 /28 (.48~.63)、/27 (.32~.63)、/24 (.0~.255) 也全都涵蓋 .61，但 /29 擁有最長的 29 bits 網路前綴，因此直接命中 10.1.1.4。"
+            },
+            {
+                question: "延續類似的子網邊界考驗：若路由表如下，封包目的位址為 192.168.10.65，請問路由器會如何轉發？",
+                code: "O    192.168.10.0/25   [110/10] via 10.1.1.1\nD    192.168.10.0/26   [90/512] via 10.1.1.2\nR    192.168.10.48/28  [120/2]  via 10.1.1.3\nB    192.168.0.0/16    [20/0]   via 10.1.1.4",
+                options: [
+                    "via 10.1.1.3 (RIP /28)",
+                    "via 10.1.1.2 (EIGRP /26)",
+                    "via 10.1.1.1 (OSPF /25)",
+                    "via 10.1.1.4 (eBGP /16)"
+                ],
+                answer: 2,
+                explanation: "逐一計算各條路由的 IP 涵蓋區間：\n1. /28 (.48/28，步長 16)：範圍 .48 ~ .63 -> 不含 .65。\n2. /26 (.0/26，步長 64)：範圍 .0 ~ .63 -> 廣播位址為 .63，剛好不含 .65！（經典陷阱）\n3. /25 (.0/25，步長 128)：範圍 .0 ~ .127 -> 包含 .65！\n4. /16：包含 .65，但遮罩比 /25 短。\n因此最長前綴匹配為 /25，走 10.1.1.1。"
+            },
+            {
+                question: "路由器同時從不同協定收到以下五條路由宣告（Next-hop 皆可達）。請問最終會有「幾條」路由被成功寫入路由表 (RIB)？",
+                code: "1) OSPF:   10.20.30.0/24  (AD 110, Cost 10)   via 1.1.1.1\n2) EIGRP:  10.20.30.0/24  (AD 90,  Metric 500) via 1.1.1.2\n3) RIP:    10.20.30.0/25  (AD 120, Hop 5)      via 1.1.1.3\n4) Static: 10.20.0.0/16   (AD 1,   Metric 0)   via 1.1.1.4\n5) OSPF:   10.20.30.0/25  (AD 110, Cost 50)    via 1.1.1.5",
+                options: [
+                    "1 條（只有 AD=1 的 Static 勝出）",
+                    "3 條（每個不重複的前綴各選出 AD 最小的一條）",
+                    "4 條",
+                    "5 條全部寫入"
+                ],
+                answer: 1,
+                explanation: "路由器決定是否寫入 RIB 時，是依「完全相同的前綴 + 遮罩長度」分組競爭 AD：\n- 組別 A [10.20.30.0/24]：EIGRP (AD 90) 擊敗 OSPF (AD 110) -> 寫入 1 條。\n- 組別 B [10.20.30.0/25]：OSPF (AD 110) 擊敗 RIP (AD 120) -> 寫入 1 條。\n- 組別 C [10.20.0.0/16]：Static (AD 1) 無競爭對手 -> 寫入 1 條。\n總共會有 3 條不同前綴的最佳路由存在於 RIB 中。"
+            },
+            {
+                question: "承上題的五條候選路由宣告，在路由表收斂完成後，若有一筆流量要前往 10.20.30.100，路由器會把封包丟給哪一個 Next-Hop？",
+                code: "候選宣告：\n1) OSPF:   10.20.30.0/24  (AD 110) via 1.1.1.1\n2) EIGRP:  10.20.30.0/24  (AD 90)  via 1.1.1.2\n3) RIP:    10.20.30.0/25  (AD 120) via 1.1.1.3\n4) Static: 10.20.0.0/16   (AD 1)   via 1.1.1.4\n5) OSPF:   10.20.30.0/25  (AD 110) via 1.1.1.5",
+                options: [
+                    "1.1.1.2 (EIGRP /24)",
+                    "1.1.1.3 (RIP /25)",
+                    "1.1.1.4 (Static /16)",
+                    "1.1.1.5 (OSPF /25)"
+                ],
+                answer: 3,
+                explanation: "分兩階段推導：\n第一階段（進入 RIB）：\n- 10.20.30.0/25 由 OSPF (AD 110, via 1.1.1.5) 擊敗 RIP (AD 120) 進入路由表。\n- 10.20.30.0/24 由 EIGRP (AD 90, via 1.1.1.2) 進入路由表。\n- 10.20.0.0/16 由 Static (via 1.1.1.4) 進入路由表。\n第二階段（封包查表 LPM）：\n目的 IP 10.20.30.100 落在 10.20.30.0/25 (.0 ~ .127) 範圍內，/25 前綴最長，因此走勝出的 OSPF 下一跳 1.1.1.5！"
+            },
+            {
+                question: "若一筆流量的目的端改為 10.20.30.200，在同樣這五條路由宣告的環境下，封包會被送往哪一個 Next-Hop？",
+                code: "已進入 RIB 的有效路由：\nD    10.20.30.0/24  [90/500] via 1.1.1.2\nO    10.20.30.0/25  [110/50] via 1.1.1.5\nS    10.20.0.0/16   [1/0]    via 1.1.1.4",
+                options: [
+                    "1.1.1.5 (OSPF /25)",
+                    "1.1.1.2 (EIGRP /24)",
+                    "1.1.1.4 (Static /16)",
+                    "封包被丟棄"
+                ],
+                answer: 1,
+                explanation: "1. 先檢查最長的 /25：10.20.30.0/25 只涵蓋 10.20.30.0 ~ 10.20.30.127。目的 IP .200 不在其中！\n2. 接著檢查 /24：10.20.30.0/24 涵蓋 .0 ~ .255，成功匹配 .200。\n3. 因此封包會交由 10.20.30.0/24 的擁有者 EIGRP (via 1.1.1.2) 轉發。"
+            },
+            {
+                question: "在路由表中有一個針對特定伺服器設定的主機路由 (Host Route) 與其他網段路由如下。前往 10.5.5.10 的封包會選哪條路？",
+                code: "C    10.5.5.0/24     is directly connected, Gi0/0\nS    10.5.5.10/32    [1/0] via 172.16.1.254\nO    10.5.0.0/16     [110/20] via 172.16.1.1",
+                options: [
+                    "直接從 Gi0/0 送出，因為直連路由 (Connected) 的 AD=0 永遠最高優先",
+                    "送往 172.16.1.254，因為 /32 主機路由的前綴長度大於直連的 /24",
+                    "在 Gi0/0 與 172.16.1.254 之間進行負載平衡",
+                    "送往 172.16.1.1"
+                ],
+                answer: 1,
+                explanation: "這是極為經典的觀念陷阱！\n許多人誤以為「Connected AD=0 天下無敵」，但 AD 只在「前綴長度完全相同」時才拿來比較！\n此處直連介面是 /24，而靜態主機路由是 /32。兩者都會在路由表中並存。當封包前往 10.5.5.10 時，/32 (32 bits 全部匹配) 比 /24 (24 bits) 更長，LPM 優先級高於 AD，故走 172.16.1.254（常用於 VPN 隧道或流量導引）。"
+            },
+            {
+                question: "路由器 R1 要轉發封包至 172.31.19.14，請計算子網遮罩範圍並判斷會匹配下列哪一條路由？",
+                code: "O    172.31.16.0/22   [110/30] via 10.0.0.1\nD    172.31.18.0/23   [90/256] via 10.0.0.2\nS    172.31.19.16/28  [1/0]    via 10.0.0.3\nB    172.31.0.0/16    [20/0]   via 10.0.0.4",
+                options: [
+                    "via 10.0.0.3 (Static /28)",
+                    "via 10.0.0.2 (EIGRP /23)",
+                    "via 10.0.0.1 (OSPF /22)",
+                    "via 10.0.0.4 (eBGP /16)"
+                ],
+                answer: 1,
+                explanation: "1. 檢查最長的 /28：172.31.19.16/28 步長 16，範圍是 172.31.19.16 ~ 172.31.19.31。目的 IP 為 .19.14，差一點點但不在範圍內（.14 屬於 .0/28 網段）！\n2. 檢查次長的 /23：第三個八位元步長為 2 (256-254=2)，172.31.18.0/23 涵蓋 172.31.18.0 ~ 172.31.19.255。目的 IP 172.31.19.14 落在其中！\n3. /22 (16.0 ~ 19.255) 與 /16 也涵蓋，但 /23 前綴最長，故選 10.0.0.2。"
+            },
+            {
+                question: "關於路由器「選路決策的三大指標」：Longest Prefix Match (LPM)、Administrative Distance (AD)、Metric，下列運作順序與時機的描述何者完全正確？",
+                options: [
+                    "封包抵達時，先選 AD 最小的路由，AD 相同再比 Metric，最後才看 LPM",
+                    "控制層面 (Control Plane) 針對『相同前綴』先比 AD 再比 Metric 以決定誰寫入路由表；資料轉發層面 (Data Plane) 查表時則以 LPM 為最高準則",
+                    "控制層面只看 Metric 大小決定誰進路由表，轉發層面先看 AD 再看 LPM",
+                    "只要 AD=1 的靜態路由存在，不論其遮罩是 /8 或 /24，都會覆蓋動態路由協定學到的 /27 路由"
+                ],
+                answer: 1,
+                explanation: "路由選路必須嚴格區分兩個階段：\n1. 建立路由表階段 (Control Plane / RIB)：只有當多條候選路由的「目的網段與遮罩長度完全一模一樣」（例如都是 10.1.1.0/24）時，才會先比 AD（越小越優），同協定再比 Metric（越小越優），勝者進表。\n2. 轉發封包查表階段 (Data Plane / FIB)：面對表內各種不同長度的網段，一律採用 Longest Prefix Match (最長前綴匹配) 決定出口。"
+            },
+            {
+                question: "請檢視下方點對點網段常見的 /30 路由表。若封包目的 IP 為 10.99.1.9，會從哪一條路徑轉發？",
+                code: "O    10.99.1.0/24    [110/10] via 192.168.0.1\nO    10.99.1.4/30    [110/20] via 192.168.0.2\nO    10.99.1.8/30    [110/50] via 192.168.0.3\nO    10.99.1.12/30   [110/15] via 192.168.0.4",
+                options: [
+                    "via 192.168.0.1 (因為 Cost=10 全場最低)",
+                    "via 192.168.0.2 (10.99.1.4/30)",
+                    "via 192.168.0.3 (10.99.1.8/30)",
+                    "via 192.168.0.4 (10.99.1.12/30)"
+                ],
+                answer: 2,
+                explanation: "1. /30 步長為 4：\n   - 10.99.1.4/30 範圍：.4 ~ .7\n   - 10.99.1.8/30 範圍：.8 ~ .11（.8 為網路位址，.9 與 .10 為可用 IP，.11 為廣播）\n   - 10.99.1.12/30 範圍：.12 ~ .15\n2. 目的 IP 10.99.1.9 落在 10.99.1.8/30 內。儘管它的 Cost=50 比 /24 的 Cost=10 還高，但 /30 前綴比 /24 更長，依 LPM 走 192.168.0.3。"
+            },
+            {
+                question: "若路由表中「沒有設定預設路由 (`0.0.0.0/0`)」，且現有路由條目如下。當收到前往 172.20.130.5 的封包時，路由器會如何處置？",
+                code: "Gateway of last resort is not set\n\nO    172.20.0.0/17    [110/20] via 10.0.0.1\nD    172.20.192.0/18  [90/512] via 10.0.0.2\nS    172.20.128.0/23  [1/0]    via 10.0.0.3",
+                options: [
+                    "轉發給 10.0.0.1 (OSPF /17)",
+                    "轉發給 10.0.0.2 (EIGRP /18)",
+                    "轉發給 10.0.0.3 (Static /23)",
+                    "丟棄該封包，並向來源端回傳 ICMP Destination Unreachable"
+                ],
+                answer: 3,
+                explanation: "仔細計算第三個八位元的網段邊界：\n1. 172.20.0.0/17 (步長 128)：涵蓋 172.20.0.0 ~ 172.20.127.255 -> 不含 .130.5！\n2. 172.20.192.0/18 (步長 64)：涵蓋 172.20.192.0 ~ 172.20.255.255 -> 不含 .130.5！\n3. 172.20.128.0/23 (步長 2)：涵蓋 172.20.128.0 ~ 172.20.129.255 -> 剛好到 129.255 結束，不含 .130.5！\n三條路由皆不匹配，且無 Gateway of last resort (0.0.0.0/0)，路由器只能丟棄封包並回傳 ICMP Unreachable。"
+            },
+            {
+                question: "路由器收到前往 IPv6 位址 `2001:db8:1:1:8500::1` 的封包，面對下方 IPv6 路由表，會選擇哪一個出口？",
+                code: "S   ::/0                    [1/0]     via fe80::1, Gi0/0\nB   2001:db8::/32           [20/0]    via fe80::2, Gi0/1\nO   2001:db8:1:1::/64       [110/20]  via fe80::3, Gi0/2\nO   2001:db8:1:1::/65       [110/10]  via fe80::4, Gi0/3",
+                options: [
+                    "Gi0/3 (OSPF /65)",
+                    "Gi0/2 (OSPF /64)",
+                    "Gi0/1 (eBGP /32)",
+                    "Gi0/0 (Default ::/0)"
+                ],
+                answer: 1,
+                explanation: "IPv6 同樣嚴格遵循最長前綴匹配 (LPM)：\n1. 先看最長的 /65：`2001:db8:1:1::/65` 代表第 65 個 bit 必須為 0。第五組 16-bit hex 的第一個字元範圍應為 `0000` ~ `7fff` (最高位元為 0)。\n2. 目的 IP 第五組為 `8500`，二進位開頭是 `1000...`（第 65 bit 為 1），因此**不匹配** `/65`！\n3. 退一步檢查 `/64`：`2001:db8:1:1::/64` 前 64 bits 完全吻合！故由 Gi0/2 轉發。"
+            },
+            {
+                question: "某網管人員在路由器新增了一條靜態路由 `ip route 192.168.1.0 255.255.255.0 10.10.10.2`，但發現前往 `192.168.1.20` 的流量卻依然走 OSPF 介面流出。下列哪一個路由表狀況最合理地解釋了這個現象？",
+                options: [
+                    "OSPF 的預設 AD (110) 優先權高於靜態路由的預設 AD (1)",
+                    "OSPF 鄰居透過網路發布了更精確的 `192.168.1.16/28` 子網路由，依據 LPM 擊敗了靜態的 `/24`",
+                    "靜態路由必須重新開機才會寫入 FIB 轉發表",
+                    "OSPF 的 Cost 值比靜態路由的 Metric=0 更具吸引力"
+                ],
+                answer: 1,
+                explanation: "靜態路由預設 AD=1 確實遠優於 OSPF AD=110，因此 `192.168.1.0/24` 這條前綴一定是由靜態路由寫入 RIB。\n然而流量要去 `192.168.1.20` 卻仍走 OSPF，最常見的實務原因就是 OSPF 學到了更細的子網（例如 `192.168.1.16/28`，涵蓋 .16~.31）。因為 `/28` 比 `/24` 更長，轉發時 LPM 直接選用 OSPF 的 `/28`！"
+            },
+
+            // =========================================================================
+            // 第二部分：相同前綴下的多協定 AD (Administrative Distance) 競爭 (Q16 - Q25)
+            // =========================================================================
+            {
+                question: "路由器 R1 同時透過四種路由協定學習到**完全相同網段** `192.168.50.0/24`（均使用 Cisco 預設 AD 值，且 Next-Hop 皆可達）。請問最終哪一條路由會被寫入路由表 (RIB)？",
+                code: "候選路由 (皆為 192.168.50.0/24)：\n- OSPF:           Cost = 2          via 10.0.0.1\n- RIPv2:          Hop Count = 1     via 10.0.0.2\n- eBGP:           AS-Path = 65001   via 10.0.0.3\n- EIGRP External: Metric = 25600    via 10.0.0.4",
+                options: [
+                    "OSPF (via 10.0.0.1)，因為鏈路狀態演算法最精確",
+                    "RIPv2 (via 10.0.0.2)，因為 Metric=1 數值全場最小",
+                    "eBGP (via 10.0.0.3)，因為 eBGP 預設 AD=20 為四者中最小",
+                    "EIGRP External (via 10.0.0.4)，因為 EIGRP AD 永遠是 90"
+                ],
+                answer: 2,
+                explanation: "當網段前綴完全相同 (`192.168.50.0/24`) 時，不同協定之間**不能比較 Metric**，而是比較 **AD (管理距離，越小越優先)**：\n- eBGP 預設 AD = **20**\n- OSPF 預設 AD = **110**\n- RIPv2 預設 AD = **120**\n- EIGRP External (D EX，重分發進 EIGRP 的外部路由) 預設 AD = **170**（注意不是內部路由的 90！）\n因此 AD=20 的 eBGP 勝出寫入 RIB。"
+            },
+            {
+                question: "路由器針對 `172.16.10.0/24` 同時擁有以下三種路由設定與學習來源。當正常運作時誰在路由表？若此時 **OSPF 鄰居斷線失效**，誰會接手進入路由表？",
+                code: "1) OSPF 學到 172.16.10.0/24 (預設 AD) via 10.1.1.1\n2) RIPv2 學到 172.16.10.0/24 (預設 AD) via 10.1.1.2\n3) 手動配置：ip route 172.16.10.0 255.255.255.0 10.1.1.3 115",
+                options: [
+                    "正常時走靜態路由 (10.1.1.3)；OSPF 斷線後無影響",
+                    "正常時走 OSPF (10.1.1.1)；OSPF 斷線後由 Floating Static (10.1.1.3) 接手",
+                    "正常時走 OSPF (10.1.1.1)；OSPF 斷線後由 RIPv2 (10.1.1.2) 接手",
+                    "正常時三條同時負載平衡；OSPF 斷線後剩兩條負載平衡"
+                ],
+                answer: 1,
+                explanation: "比較三者針對 `172.16.10.0/24` 的 AD 值：\n1. OSPF 預設 AD = **110**\n2. Floating Static Route 指令最後的 `115` 即是自訂 AD = **115**\n3. RIPv2 預設 AD = **120**\n正常時 AD 110 最小，由 OSPF (10.1.1.1) 進表；當 OSPF 斷線撤銷路由後，AD=115 的浮動靜態路由比 RIP (120) 小，立刻浮現接管流量！"
+            },
+            {
+                question: "在企業核心路由器上，同一個遠端網段 `10.88.0.0/16` 同時從 **iBGP** 鄰居與 **OSPF** 鄰居學習到（未修改預設 AD）。請問路由器會將哪一條放入 RIB？",
+                code: "候選來源 A: iBGP 鄰居 192.168.255.2 宣告 10.88.0.0/16 (Local_Pref 200)\n候選來源 B: OSPF 鄰居 192.168.1.2   宣告 10.88.0.0/16 (O E2, Cost 500)",
+                options: [
+                    "iBGP，因為 BGP 屬於高階協定且 Local_Pref 高達 200",
+                    "OSPF，因為 OSPF 預設 AD (110) 小於 iBGP 預設 AD (200)",
+                    "iBGP，因為 OSPF 是 E2 外部路由，AD 會變成 250",
+                    "兩者並列進行負載平衡"
+                ],
+                answer: 1,
+                explanation: "常考陷阱！BGP 分為兩種 AD：\n- **eBGP** 預設 AD = **20**\n- **iBGP** 預設 AD = **200**\n而 OSPF 不論是區域內 (O)、跨區域 (O IA) 或外部路由 (O E1/E2)，在 Cisco IOS 預設 AD 一律都是 **110**。\n因為 110 < 200，所以 OSPF 路由會擊敗 iBGP 進入 RIB！"
+            },
+            {
+                question: "請將下列常見路由來源依照 Cisco 預設 Administrative Distance (AD) **由最優先（數值最小）到最不優先（數值最大）** 正確排序：",
+                options: [
+                    "Connected -> Static -> EIGRP Internal -> eBGP -> OSPF -> RIP -> iBGP",
+                    "Connected -> Static -> eBGP -> EIGRP Internal -> OSPF -> IS-IS -> RIP -> EIGRP External -> iBGP",
+                    "Static -> Connected -> eBGP -> OSPF -> EIGRP Internal -> IS-IS -> RIP -> iBGP",
+                    "Connected -> eBGP -> Static -> EIGRP Internal -> OSPF -> RIP -> EIGRP External -> iBGP"
+                ],
+                answer: 1,
+                explanation: "熟記標準預設 AD 排序是路由選路的基本功：\n- Connected (直連) = **0**\n- Static (靜態) = **1**\n- eBGP = **20**\n- EIGRP Internal (內部) = **90**\n- OSPF = **110**\n- IS-IS = **115**\n- RIP = **120**\n- EIGRP External (外部 D EX) = **170**\n- iBGP = **200**"
+            },
+            {
+                question: "某路由器同時執行 EIGRP 與 OSPF。外部網段 `192.168.99.0/24` 在遠端邊界同時被「重分發 (Redistribute)」進入 EIGRP 與 OSPF 網域。當本機同時收到這兩條外部路由（預設 AD），誰會勝出？",
+                code: "候選 1: EIGRP External (D EX) 192.168.99.0/24  Metric 28160\n候選 2: OSPF External  (O E2) 192.168.99.0/24  Cost 20",
+                options: [
+                    "EIGRP 勝出，因為 EIGRP AD=90 小於 OSPF AD=110",
+                    "OSPF 勝出，因為 OSPF 外部路由 AD 仍為 110，小於 EIGRP 外部路由 (D EX) 的 AD=170",
+                    "OSPF 勝出，因為 Cost=20 小於 Metric=28160",
+                    "兩者 AD 相同，隨機選一條"
+                ],
+                answer: 1,
+                explanation: "這是雙協定重分發環境最著名的選路反轉現象！\n- EIGRP 為了防環，將重分發進來的「外部路由 (D EX)」預設 AD 提高到 **170**（內部才是 90）。\n- OSPF 則沒有區分內外部 AD，不論 O、O IA、O E1、O E2 預設 AD 通通是 **110**。\n因此在比較外部重分發路由時，OSPF (110) 反而會擊敗 EIGRP External (170)！"
+            },
+            {
+                question: "網管人員在路由器輸入了 `ip route 10.1.1.0 255.255.255.0 192.168.1.254 255`。同時 RIP 也傳來了 `10.1.1.0/24` (Hop=3)。請問路由表中會出現哪一條？",
+                options: [
+                    "靜態路由 (via 192.168.1.254)，因為它是浮動靜態路由",
+                    "RIP 路由 (Hop=3)，且當 RIP 斷線時靜態路由會立刻接手",
+                    "只有 RIP 路由會進表；就算 RIP 斷線，AD=255 的靜態路由也永遠不會被安裝進路由表",
+                    "指令語法錯誤，AD 最大只能設到 200"
+                ],
+                answer: 2,
+                explanation: "AD 值的範圍是 0 ~ 255，其中 **AD = 255 代表「絕對不可信 / 不可達 (Unreachable / Unusable)」**！\n任何 AD 被設為 255 的路由，路由器視為無效來源，就算沒有其他競爭路由（例如 RIP 斷線了），AD=255 的靜態路由也**永遠不會**被寫入路由表 (RIB)。若要做備援，應設為 121~254 之間。"
+            },
+            {
+                question: "路由器 R1 在 Gi0/0 介面設定了 IP `10.10.10.1/24` 且介面狀態為 `up/up`。此時網管又設定了一條相同遮罩的靜態路由：`ip route 10.10.10.0 255.255.255.0 172.16.1.2`。請問前往 `10.10.10.50` 的封包會怎麼走？",
+                options: [
+                    "送往 172.16.1.2，因為手動指定的靜態路由優先於自動生成的直連路由",
+                    "直接從 Gi0/0 進行 ARP 解析並送出，因為 Connected (AD=0) 優於相同 `/24` 前綴的 Static (AD=1)",
+                    "在 Gi0/0 與 172.16.1.2 之間輪流發送",
+                    "只有在 Gi0/0 的頻寬滿載時才走 172.16.1.2"
+                ],
+                answer: 1,
+                explanation: "兩者的目的前綴完全相同（皆為 `10.10.10.0/24`）：\n- 直連路由 (Connected) 的 AD = **0**\n- 靜態路由 (Static) 的預設 AD = **1**\n相同前綴比 AD，0 < 1，因此只要 Gi0/0 處於 `up/up` 狀態，路由表內就只會有 Connected 路由。除非 Gi0/0 實體斷線 (`down/down`) 導致直連路由消失，靜態路由才會遞補進表。"
+            },
+            {
+                question: "路由器同時執行 IS-IS 與 OSPF，兩者都傳來 `172.30.100.0/24` 的路由資訊（使用 Cisco IOS 預設 AD）。請問哪一個協定會贏得 RIB 安裝權？",
+                code: "- OSPF:  172.30.100.0/24, Cost = 500, via 10.0.1.1\n- IS-IS: 172.30.100.0/24, Metric = 10, via 10.0.2.1",
+                options: [
+                    "IS-IS，因為 Metric=10 遠小於 Cost=500",
+                    "IS-IS，因為電信骨幹協定 IS-IS 預設 AD 為 105",
+                    "OSPF，因為 OSPF 預設 AD 為 110，小於 IS-IS 預設 AD 115",
+                    "兩者皆為 Link-State 協定，預設 AD 皆為 110，故進行負載平衡"
+                ],
+                answer: 2,
+                explanation: "不同協定不比 Metric，只比 AD：\n在 Cisco IOS 中，**OSPF 預設 AD = 110**，而 **IS-IS 預設 AD = 115**。\n因此即使 OSPF 的 Cost (500) 看起來比 IS-IS 的 Metric (10) 大很多，110 < 115，OSPF 依然穩拿該 `/24` 的路由表位置。"
+            },
+            {
+                question: "網管配置了一條「直指送出介面」的靜態路由：`ip route 192.168.200.0 255.255.255.0 Serial0/0/0`，而沒有填寫 AD 值。請問這條靜態路由的 AD 值是多少？許多教材誤傳它是 0，實際上呢？",
+                options: [
+                    "AD 為 0，與直連網路完全相同，能擊敗指定 Next-Hop IP 的靜態路由 (AD=1)",
+                    "AD 依然是 1！雖然 `show ip route` 會顯示 `is directly connected, Serial0/0/0`，但它的本質仍是 AD=1 的靜態路由",
+                    "AD 為 2，比指定 Next-Hop IP 的靜態路由低一階",
+                    "AD 為 90"
+                ],
+                answer: 1,
+                explanation: "經典認證考題迷思澄清！\n在舊版教材中常有人看到 `show ip route` 輸出 `S 192.168.200.0/24 is directly connected, Serial0/0/0` 就誤以為它的 AD 變成 0。\n事實上，只要是 `ip route` 建立的靜態路由（未手動指定 AD），其預設 **AD 一律是 1**（可用 `show ip route 192.168.200.0` 查看 Known via \"static\", distance 1 驗證）。真正的 Connected (C) 介面本身才擁有 AD=0。"
+            },
+            {
+                question: "路由器上設定了 DHCP 取得 WAN IP，並透過 DHCP 自動學習到一條預設路由 `0.0.0.0/0`。同時內部 OSPF 也透過 `default-information originate` 傳來了一條 `0.0.0.0/0` (O*E2)。在 Cisco IOS 預設行為下，路由器會採用哪一條預設路由？",
+                options: [
+                    "採用 DHCP 發配的預設路由，因為它本質是靜態路由 AD=1",
+                    "採用 OSPF 的預設路由 (AD=110)，因為 Cisco 預設將 DHCP 學到的預設路由 AD 設為 254",
+                    "兩條同時寫入路由表做負載平衡",
+                    "採用 DHCP 的預設路由，因為 DHCP 預設路由 AD 為 20"
+                ],
+                answer: 1,
+                explanation: "實務上非常容易踩坑的細節！\n在 Cisco IOS 中，為了避免插上一般家用/寬頻 DHCP 線路後意外搶走企業內部動態路由協定（如 OSPF AD=110、EIGRP AD=90）發布的預設閘道，透過 DHCP 動態取得的預設路由被賦予了極高的預設 **Floating AD = 254**！\n因此 OSPF 的 `0.0.0.0/0` (AD=110) 會優先於 DHCP 預設路由 (AD=254)。"
+            },
+
+            // =========================================================================
+            // 第三部分：同協定 Cost / Metric 計算、OSPF 路徑類型與 ECMP (Q26 - Q37)
+            // =========================================================================
+            {
+                question: "OSPF 使用預設的 Reference Bandwidth (`100 Mbps` / $10^8$ bps)。由 R1 到達目的網段 `10.1.1.0/24` 有兩條路徑如下。請問 R1 的 OSPF 會如何選路？",
+                code: "路徑 A: R1 --(GigabitEthernet 1Gbps)--> R2 --(GigabitEthernet 1Gbps)--> 10.1.1.0/24 (直連 1G)\n路徑 B: R1 --(FastEthernet 100Mbps)---> R3 --(FastEthernet 100Mbps)---> 10.1.1.0/24 (直連 100M)",
+                options: [
+                    "只選路徑 A，因為 1Gbps 頻寬比 100Mbps 快十倍，Cost 較低",
+                    "只選路徑 B，因為 FastEthernet 延遲較穩定",
+                    "兩條路徑同時寫入路由表進行 ECMP 等價負載平衡！因為預設參考頻寬下 1G 與 100M 的介面 Cost 算出皆為 1",
+                    "OSPF 無法在兩條路徑間抉擇，會選 Router-ID 較小的鄰居單線轉發"
+                ],
+                answer: 2,
+                explanation: "OSPF 經典設計陷阱！\nOSPF Cost 公式為 `Reference Bandwidth / Interface Bandwidth`（整數無條件捨去，但最小為 1）。\n預設參考頻寬為 **100 Mbps**：\n- FastEthernet (100M)：100M / 100M = **Cost 1**\n- GigabitEthernet (1000M)：100M / 1000M = 0.1 -> OSPF 最小 Cost 為 **1**！\n因此路徑 A 總 Cost = 1+1 = 2（若加目的端介面則為 3），路徑 B 總 Cost 也完全一樣是 1+1 = 2（或 3）！OSPF 認為兩條路一樣快，自動觸發 **ECMP 等價負載平衡**！"
+            },
+            {
+                question: "為了解決上題的問題，網管在全網所有 OSPF 路由器設定了 `auto-cost reference-bandwidth 10000` (即 10 Gbps)。請問調整後，下列兩條從 R1 到目的端（不含目的 Loopback Cost=1）的路徑誰會勝出？總 Cost 各為多少？",
+                code: "路徑 1: R1 --(1Gbps)--> R2 --(1Gbps)--> R4 --(1Gbps)--> 目的端\n路徑 2: R1 --(10Gbps)--> R3 --(100Mbps)--> 目的端",
+                options: [
+                    "路徑 1 勝出（路徑 1 總 Cost = 30，路徑 2 總 Cost = 101）",
+                    "路徑 2 勝出（路徑 1 總 Cost = 300，路徑 2 總 Cost = 110）",
+                    "路徑 2 勝出（因為擁有 10Gbps 超高速介面）",
+                    "兩者平手（總 Cost 皆為 30）"
+                ],
+                answer: 0,
+                explanation: "參考頻寬設為 `10,000 Mbps` (10 Gbps) 後，各速率介面 Cost 為：\n- 10 Gbps 介面：10000 / 10000 = **1**\n- 1 Gbps 介面：10000 / 1000 = **10**\n- 100 Mbps 介面：10000 / 100 = **100**\n計算沿途出站介面 Cost 總和：\n- **路徑 1**：10 + 10 + 10 = **30**\n- **路徑 2**：1 + 100 = **101**（被最後一段 100Mbps 拖累！）\n30 < 101，因此路徑 1 勝出！"
+            },
+            {
+                question: "在多區域 OSPF 網路中，路由器 R1 針對**同一個網段 `172.16.80.0/24`** 同時收到四條不同類型的 LSA 計算出的路徑。請問 OSPF 演算法會優先採用哪一條？",
+                code: "1) O     (Intra-Area 區域內路由):       總 Cost = 500  via 10.0.0.1\n2) O IA  (Inter-Area 跨區域路由):       總 Cost = 20   via 10.0.0.2\n3) O E1  (External Type 1 外部路由):    總 Cost = 10   via 10.0.0.3\n4) O E2  (External Type 2 外部路由):    外部 Cost = 1  via 10.0.0.4",
+                options: [
+                    "via 10.0.0.4 (O E2，Cost=1 全場最低)",
+                    "via 10.0.0.3 (O E1，總 Cost=10 次低)",
+                    "via 10.0.0.2 (O IA，內部跨區域且 Cost=20 很低)",
+                    "via 10.0.0.1 (O 區域內路由，即使 Cost=500 最高也絕對優先)"
+                ],
+                answer: 3,
+                explanation: "OSPF 內部選路有一條鐵律：**「路徑類型階層優先於 Cost 數值」**！\n針對相同前綴，OSPF 嚴格遵循以下優先順序（不論 Cost 差多少）：\n**Intra-Area (O) > Inter-Area (O IA) > External Type 1 (E1) > External Type 2 (E2)**（若有 NSSA 則 E1/N1 > E2/N2）。\n因此，即使區域內路由 (O) 的 Cost 高達 500，它依然無條件擊敗 Cost=20 的 O IA 與 Cost=1 的外部路由！"
+            },
+            {
+                question: "路由器 R1 在 OSPF 網域中同時從兩台 ASBR (ASBR-1 與 ASBR-2) 收到前往外部網段 `192.168.200.0/24` 的 **OSPF External Type 2 (`O E2`)** 路由。參數如下，請問 R1 會選哪一條？",
+                code: "- ASBR-1 宣告 O E2: 外部重分發 Metric = 20；R1 到達 ASBR-1 的內部 OSPF Cost = 50\n- ASBR-2 宣告 O E2: 外部重分發 Metric = 20；R1 到達 ASBR-2 的內部 OSPF Cost = 15",
+                options: [
+                    "兩條進行 ECMP 等價負載平衡，因為 O E2 完全不看內部 Cost，兩者 Metric 皆為 20",
+                    "選擇經由 ASBR-2 的路徑，因為當 O E2 的外部 Metric 平手 (皆為 20) 時，會進一步比較『到達 ASBR 的內部 OSPF Cost』(15 < 50)",
+                    "選擇經由 ASBR-1 的路徑，因為內部 Cost 越大代表路徑經過骨幹",
+                    "路由表中會顯示總 Cost 為 35 並選擇 ASBR-2"
+                ],
+                answer: 1,
+                explanation: "深入考驗 `O E2` 的決策細節！\n1. `O E2` 在路由表上顯示的 Metric 只會呈現外部 Cost（此例皆顯示 `[110/20]`，不會像 E1 那樣顯示加總後的 35）。\n2. 選路時，第一步先比「外部 Metric」（兩者皆為 20 平手）。\n3. **當外部 Metric 平手時**，OSPF 並不會盲目負載平衡，而是會啟動 Tie-breaker：比較**本機到達該 ASBR 的內部 Forward Cost**！因為到 ASBR-2 只需 Cost 15（小於到 ASBR-1 的 50），故單選 ASBR-2！"
+            },
+            {
+                question: "承上題概念，如果這兩台 ASBR 發布的類型不同：ASBR-1 發布 **`O E1`**（外部 Cost 20，R1 到 ASBR-1 內部 Cost 50），而 ASBR-2 發布 **`O E2`**（外部 Cost 5，R1 到 ASBR-2 內部 Cost 10）。請問 R1 針對相同網段會選誰？",
+                options: [
+                    "選 ASBR-2 (O E2)，因為就算把內外部加起來 5+10=15 也比 ASBR-1 的 20+50=70 小",
+                    "選 ASBR-1 (O E1，總 Cost=70)，因為在 OSPF 規範中 E1 路徑類型永遠優先於 E2，不跨類型比 Cost",
+                    "兩者進行負載平衡",
+                    "選 Router-ID 較大的 ASBR"
+                ],
+                answer: 1,
+                explanation: "再次印證 OSPF 路徑類型優先權：\n**External Type 1 (O E1) 的優先權高於 External Type 2 (O E2)**。\n因為 E1 考量了完整的端到端內部加外部成本，被視為比 E2 更可靠的度量方式。因此只要前綴相同，不論 E2 的 Cost 有多低（哪怕是 1），OSPF 一律優先選擇 `O E1`！"
+            },
+            {
+                question: "路由器 R1 的路由表原本如下。此時 RIP 鄰居傳來一筆更新封包，指出 `10.50.1.64/26` 的 Metric (Hop Count) 變成了 **16**。更新處理完畢後，前往 `10.50.1.80` 的封包會怎麼走？",
+                code: "更新前路由表：\nO    10.50.1.0/24    [110/30] via 192.168.1.1\nR    10.50.1.64/26   [120/15] via 192.168.1.2\nS*   0.0.0.0/0       [1/0]    via 192.168.1.254",
+                options: [
+                    "繼續走 192.168.1.2，只是跳數顯示為 [120/16]",
+                    "因為該 /26 網段被標記為不可達，路由器直接丟棄封包並回報不可達",
+                    "RIP 的 /26 路由因達 16 跳失效 (Route Poisoning) 從路由表移除，封包改匹配次長的 /24 OSPF (via 192.168.1.1)",
+                    "直接改走預設路由 0.0.0.0/0 (via 192.168.1.254)"
+                ],
+                answer: 2,
+                explanation: "1. 在 RIP 協定中，最大有效跳數為 **15**；**16 跳代表無限大 / 不可達 (Unreachable / Route Poisoning)**。\n2. 當收到 `10.50.1.64/26` Metric=16 的中毒更新時，R1 會將該 `/26` 路由從轉發有效路徑中撤銷。\n3. 此時前往 `10.50.1.80` 的封包重新查表，`10.50.1.0/24` 涵蓋 `.0 ~ .255` 且比 `0.0.0.0/0` 更長，因此無縫改走 OSPF 的 `192.168.1.1`！"
+            },
+            {
+                question: "下列哪一種情況，路由器**會**自動將兩條路徑同時寫入路由表並執行 **ECMP (Equal-Cost Multi-Path) 等價負載平衡**？（假設 `maximum-paths` 為預設值 4）",
+                options: [
+                    "OSPF 學到 10.1.1.0/24 (Cost=20) 與 EIGRP 學到 10.1.1.0/24 (Metric=20)",
+                    "OSPF 學到 10.1.1.0/24 (Cost=30, via 1.1.1.1) 與 OSPF 學到 10.1.1.0/25 (Cost=30, via 1.1.1.2)",
+                    "OSPF 透過兩個不同鄰居學到同為 `O IA 10.1.1.0/24`，且本機計算出的總 Cost 皆為 45",
+                    "兩條靜態路由：一條 AD=1 指向 1.1.1.1，另一條 AD=10 指向 1.1.1.2"
+                ],
+                answer: 2,
+                explanation: "觸發 ECMP 等價負載平衡必須**同時滿足三個嚴格條件**：\n1. **目的網段與遮罩長度完全相同**（排除選項 B 的 /24 vs /25）。\n2. **來自同一個路由來源 / 相同 AD**（排除選項 A 的 OSPF vs EIGRP，以及選項 D 的 AD=1 vs AD=10）。\n3. **路徑類型與計算出的總 Metric 完全相等**。\n選項 C 同為 OSPF Inter-Area、`10.1.1.0/24`、Cost=45，完美符合 ECMP 條件！"
+            },
+            {
+                question: "EIGRP 是少數支援「非等價負載平衡 (Unequal-Cost Load Balancing)」的協定。假設前往某網段有三條候選路徑如下，當設定 `variance 2` 時，哪些路徑會被寫入路由表參與負載平衡？",
+                code: "路徑 1: Reported Distance (RD) = 1000, Feasible Distance (FD) = 2000\n路徑 2: Reported Distance (RD) = 1500, Feasible Distance (FD) = 3500\n路徑 3: Reported Distance (RD) = 2200, Feasible Distance (FD) = 3800",
+                options: [
+                    "路徑 1、路徑 2、路徑 3 全部參與（因為 3500 與 3800 皆小於 2000 × 2 = 4000）",
+                    "只有路徑 1 與路徑 2 參與（路徑 3 的 RD=2200 未小於最佳 FD=2000，不滿足防環可行性條件 FC！）",
+                    "只有路徑 1 參與",
+                    "只有路徑 1 與路徑 3 參與"
+                ],
+                answer: 1,
+                explanation: "CCNP 等級必考雙重檢驗陷阱！\nEIGRP 要將路徑納入 `variance` 非等價負載平衡，必須**先通過防環條件，再看倍數**：\n1. 最佳路徑 (Successor) 為路徑 1，最佳 `FD_min = 2000`。\n2. **第一關：可行性條件 (Feasibility Condition, FC)**：鄰居回報距離 `RD` 必須**嚴格小於**本機最佳 `FD_min (2000)`，成為 Feasible Successor 才保證無迴圈！\n   - 路徑 2：`RD (1500) < 2000` -> **通過 FC**！\n   - 路徑 3：`RD (2200) >= 2000` -> **未通過 FC（淘汰！可能有環路）**！\n3. **第二關：Variance 倍數**：`FD <= FD_min × 2 (4000)`。路徑 2 的 FD=3500 <= 4000 通過。\n因此只有**路徑 1 與路徑 2** 進入路由表！"
+            },
+            {
+                question: "在預設的 Cisco 路由器轉發機制 (CEF - Cisco Express Forwarding) 下，當路由表內針對某網段存在兩條 ECMP 等價路徑時，路由器預設是如何分配封包的？",
+                options: [
+                    "Per-Packet (逐封包輪流)：第 1 個封包走 A、第 2 個封包走 B，以確保頻寬絕對 50%:50%",
+                    "Per-Destination / Per-Flow (基於來源與目的 IP/Port 雜湊)：同一個連線工作階段固定走同一條路，避免 TCP 封包亂序",
+                    "永遠先塞滿第一條介面的 100% 頻寬，溢出的流量才走第二條介面",
+                    "隨機擲骰子決定每個封包的出口"
+                ],
+                answer: 1,
+                explanation: "實務轉發行為觀念：\n若採用 Per-Packet（逐封包輪流），同一個 TCP 連線的封包因為兩條路徑微小延遲差異會導致「後發先至（Out-of-Order 亂序）」，引發 TCP 大量重傳與效能崩潰！\n因此現代硬體與 CEF 預設皆採用 **Per-Destination / Per-Flow Hash**（依據 Source/Dest IP 與 L4 Port 計算雜湊值），確保同一條連線走固定路徑，不同連線則分攤到多條路徑上。"
+            },
+            {
+                question: "網管在同一台路由器上設定了兩條前往 `10.80.0.0/16` 的靜態路由如下（兩個介面皆為 `up/up` 且 Next-Hop 可達）。請問路由表中會發生什麼事？",
+                code: "ip route 10.80.0.0 255.255.0.0 192.168.1.1\nip route 10.80.0.0 255.255.0.0 192.168.2.1",
+                options: [
+                    "後輸入的第二條指令會直接覆蓋掉第一條指令",
+                    "系統會報錯拒絕輸入第二條相同網段的靜態路由",
+                    "兩條靜態路由擁有相同前綴、相同 AD (1) 與相同 Metric (0)，兩條都會進入路由表執行 ECMP 等價負載平衡",
+                    "只會安裝 IP 數值較小的 192.168.1.1"
+                ],
+                answer: 2,
+                explanation: "靜態路由同樣支援 ECMP！\n只要目的網段遮罩相同 (`10.80.0.0/16`)、AD 值相同（預設皆為 1），且 Next-Hop 不同但皆可達（Metric 皆為 0），兩條靜態路由會**並存於路由表**中共同分擔流量。"
+            },
+            {
+                question: "路由器 R1 透過 RIPv2 從兩個不同介面收到 `172.25.0.0/16` 的路由更新：\n- 來自 Gi0/0 鄰居宣告 Metric 為 4\n- 來自 Gi0/1 鄰居宣告 Metric 為 4\n若網管曾在 Gi0/0 介面下設定了 Offset-List 將入站 RIP Metric 增加 2，請問最終路由表會如何選擇？",
+                options: [
+                    "兩條路徑同時負載平衡，因為原始宣告皆為 4",
+                    "只選擇 Gi0/1 鄰居（Metric 為 5，或依進站加1後 Gi0/1 較小），因為 Gi0/0 被 Offset-List 加重了成本",
+                    "只選擇 Gi0/0 鄰居，因為 RIP Metric 越大越優先",
+                    "Offset-List 會改變 RIP 的 AD 值使其失效"
+                ],
+                answer: 1,
+                explanation: "Offset-List 是距離向量協定（RIP、EIGRP）用來微調選路 Metric 的工具。\n原本兩邊收到的跳數相同會觸發 ECMP；但 Gi0/0 入站被 Offset-List 額外 `+2` 後，經由 Gi0/0 的總跳數會比 Gi0/1 多出 2 跳。相同協定比 Metric（越小越優），因此只會選擇 Metric 較小的 **Gi0/1** 寫入路由表。"
+            },
+            {
+                question: "在 OSPF 中，關於 `Loopback` 環回介面路由的傳播與選路特性，下列哪一個陷阱需要特別注意？",
+                options: [
+                    "即使將 Loopback0 介面設定為 `10.1.1.1 255.255.255.0` (/24)，OSPF 預設仍會將其視為 Stub Host 並以 `/32` 主機路由宣告給鄰居",
+                    "OSPF 預設不會宣告 Loopback 介面，即使已經下達 `network` 指令",
+                    "Loopback 介面的預設 OSPF Cost 高達 10000",
+                    "Loopback 路由的 AD 值在鄰居路由器上會變成 0"
+                ],
+                answer: 0,
+                explanation: "極為經典的 OSPF 選路影響因素！\nOSPF 預設將 Loopback 介面的 Network Type 定義為 `LOOPBACK`，不論你在介面上設 `/24` 或 `/16`，OSPF 預設一律只會向鄰居宣告 **`/32` 的主機路由**（除非在介面加上 `ip ospf network point-to-point` 才會還原成 `/24`）。\n這會導致遠端路由器收到 `/32` 後，因為 LPM 最長前綴的關係優先吸走前往 `10.1.1.1` 的流量！"
+            },
+
+            // =========================================================================
+            // 第四部分：BGP 路徑屬性選路、Null0 防環、遞迴查表與綜合判讀 (Q38 - Q50)
+            // =========================================================================
+            {
+                question: "BGP 路由器收到兩條前往 `203.0.113.0/24` 的路徑宣告如下。然而在 IGP / 靜態路由表中，**查無任何可到達 `10.255.255.99` 的路由**（連預設路由也沒有），而 `10.255.255.1` 則是直連可達。請問 BGP 會選哪一條作為 Best Path (`>`)？",
+                code: "BGP Table for 203.0.113.0/24:\nPath 1: Next-Hop 10.255.255.99 | Weight 5000 | Local_Pref 300 | AS_PATH: 65001\nPath 2: Next-Hop 10.255.255.1  | Weight 0    | Local_Pref 100 | AS_PATH: 65002 65003 65001",
+                options: [
+                    "Path 1，因為 Cisco BGP 選路第一條就是比 Weight (5000 > 0)",
+                    "Path 1，因為 Local_Pref (300 > 100) 與 AS_PATH 長度全都完勝 Path 2",
+                    "Path 2！因為 BGP 選路的『第 0 步先決條件』是 Next-Hop 必須在路由表中可達，不可達的路徑直接喪失參賽資格",
+                    "兩條都不選，BGP 會關閉鄰居連線"
+                ],
+                answer: 2,
+                explanation: "BGP 選路鐵律第 0 條（Prerequisite）：**Verify Next-Hop Reachability**！\n經常在 iBGP 環境中，因為邊界路由器忘記設定 `next-hop-self`，導致內部路由器收到外部的 Next-Hop IP 卻在 IGP 路由表找不到路。\n只要 **Next-Hop 不可達**，就算它的 Weight 設到 65535、Local_Pref 再高、AS_PATH 再短，BGP 都會視其為無效路徑（只有 `*` 沒有 `>`），因此直接由 Next-Hop 可達的 **Path 2** 勝出！"
+            },
+            {
+                question: "假設以下三條 BGP 候選路徑的 **Next-Hop 皆可達**，請問在 Cisco 路由器上，BGP 最佳路徑演算法會挑選哪一條放入路由表？",
+                code: "Network          Next Hop       Metric(MED) LocPrf Weight Path\n*  198.51.100.0/24  172.16.1.1           0        200      0 65001 i\n*  198.51.100.0/24  172.16.1.2           0        350      0 65002 65003 65001 i\n*  198.51.100.0/24  172.16.1.3           0        100    500 65004 65005 65006 65001 ?",
+                options: [
+                    "Next Hop 172.16.1.1 (AS_PATH 最短，只有 1 個 AS)",
+                    "Next Hop 172.16.1.2 (Local Preference 高達 350)",
+                    "Next Hop 172.16.1.3 (Weight 為 500 全場最高)",
+                    "三條負載平衡"
+                ],
+                answer: 2,
+                explanation: "BGP 路徑屬性比較是嚴格按順序往下比（分出勝負就停止）：\n0. Next-Hop 可達性（皆通過）\n1. **Highest Weight**（Cisco 私有本機屬性，**越大越優**）：\n   - 172.16.1.1: Weight = 0\n   - 172.16.1.2: Weight = 0\n   - **172.16.1.3: Weight = 500（第一關直接秒殺勝出！）**\n後面就算它的 Local_Pref 只有 100、AS_PATH 有 4 跳、Origin 是 `?`，也完全不會再往下比了！"
+            },
+            {
+                question: "若將上題三條 BGP 路徑的 **Weight 全部統一為 0**（Next-Hop 皆可達），請問此時哪一條路徑會成為 BGP Best Path (`*>`)？",
+                code: "Network          Next Hop       Metric(MED) LocPrf Weight Path\n*  198.51.100.0/24  172.16.1.1           0        200      0 65001 i\n*  198.51.100.0/24  172.16.1.2          50        350      0 65002 65003 65001 i\n*  198.51.100.0/24  172.16.1.3           0        100      0 65004 65001 i",
+                options: [
+                    "172.16.1.1 (AS_PATH 最短且 MED 為 0)",
+                    "172.16.1.2 (Local Preference = 350 最大)",
+                    "172.16.1.3 (Local Preference 100 最小，像 AD 一樣越小越優)",
+                    "172.16.1.1 與 172.16.1.3 平手"
+                ],
+                answer: 1,
+                explanation: "按 BGP 選路順序推導：\n1. Weight：全部皆為 0（平手）。\n2. **Highest Local Preference (LocPrf)**：注意 Local Preference 與 Weight 一樣是 **「數值越大越優先」**（用來指導整個 AS 內部流量往哪個出口走）！\n   - 172.16.1.2 的 LocPrf = **350** > 200 > 100。\n因此在第二關就由 **172.16.1.2** 勝出，無須比較後面的 AS_PATH 長度與 MED！"
+            },
+            {
+                question: "請檢視下方 BGP Table，兩條路徑均由外部鄰居傳入（非本機產生），且 Weight 與 Local_Pref 皆相同。請問誰會勝出？為什麼？",
+                code: "Network          Next Hop       Metric(MED) LocPrf Weight Path\n*  203.0.113.0/24   10.0.1.2            10        100      0 65100 65200 65300 i\n*  203.0.113.0/24   10.0.2.2           200        100      0 65400 65300 ?",
+                options: [
+                    "10.0.1.2 勝出，因為 Origin Code `i` (IGP) 優於 `?` (Incomplete)，且 MED=10 較小",
+                    "10.0.2.2 勝出，因為 AS_PATH 長度 (2 個 AS) 短於 10.0.1.2 (3 個 AS)，AS_PATH 比較順序在 Origin 與 MED 之前！",
+                    "10.0.1.2 勝出，因為 MED (10 < 200) 優先於 AS_PATH",
+                    "兩者平手，選 Next-Hop IP 較小的 10.0.1.2"
+                ],
+                answer: 1,
+                explanation: "考驗 BGP 選路順序的先後關係（口訣：**W-L-O-A-O-M-E-I**）：\n1. Weight (同為 0)\n2. Local_Pref (同為 100)\n3. Locally Originated (皆為外部學到)\n4. **Shortest AS_PATH**：\n   - 10.0.1.2 經過 `65100 65200 65300` (長度 3)\n   - 10.0.2.2 經過 `65400 65300` (**長度 2，較短勝出！**)\n5. Origin (`i > e > ?`) 與 6. Lowest MED 排在 AS_PATH **之後**，所以不會被比較到！"
+            },
+            {
+                question: "在下方 BGP 候選路徑中，兩條路徑皆來自同一個上游 ISP (AS 65100)，且 Weight、Local_Pref、AS_PATH、Origin 完全相同。請問哪一條會被選為最佳路徑？",
+                code: "Network          Next Hop       Metric(MED) LocPrf Weight Path\n*  198.18.0.0/15    192.0.2.1          150        100      0 65100 i\n*  198.18.0.0/15    192.0.2.5           50        100      0 65100 i",
+                options: [
+                    "192.0.2.1 (因為 MED 像 Local_Pref 一樣越大越優，150 > 50)",
+                    "192.0.2.5 (因為 MED 本質是 Metric 度量值，越小越優，50 < 150)",
+                    "192.0.2.1 (因為 BGP 預設忽略 MED，直接比 Next-Hop IP 大小)",
+                    "自動進行 BGP Multipath 負載平衡"
+                ],
+                answer: 1,
+                explanation: "非常容易搞混的屬性方向！\n- **越大越優**：Weight、Local Preference\n- **越小越優**：AS_PATH 長度、**MED (Multi-Exit Discriminator，即 BGP 表中的 Metric 欄)**、IGP Metric to Next-Hop\n因為兩條路徑來自同一個鄰居 AS (`65100`)，符合預設比較 MED 的條件，MED `50 < 150`，故由 **192.0.2.5** 勝出！"
+            },
+            {
+                question: "路由器 R1 在 BGP 表中有兩條到達 `100.64.0.0/16` 的路徑，前 6 項屬性（Weight=0, LocPrf=100, 非本機產生, AS_PATH 長度皆為 2, Origin=i, MED=0）全部平手！唯一差別如下：\n- Path A 透過 **eBGP** 鄰居學到（到達該 Next-Hop 的 IGP Cost = 100）\n- Path B 透過 **iBGP** 鄰居學到（到達該 Next-Hop 的 IGP Cost = 5）\n請問 BGP 會選哪一條？",
+                options: [
+                    "選 Path B (iBGP)，因為到達 Next-Hop 的內部 IGP Cost 只有 5，遠比 100 近",
+                    "選 Path A (eBGP)，因為在 BGP 選路順序中『eBGP 優於 iBGP』排在『IGP Metric to Next-Hop』之前（Hot-Potato 熱馬鈴薯路由精神）",
+                    "兩者平手，比較 Router-ID",
+                    "選 Path B，因為 iBGP 更值得信賴"
+                ],
+                answer: 1,
+                explanation: "這體現了網際網路著名的 **Hot-Potato Routing（燙手山芋 / 熱馬鈴薯選路）** 原則：\n在 BGP 選路步驟中：\n- 第 7 步：**eBGP paths are preferred over iBGP paths**（儘快從本機直連的外部出口把流量丟出自己的 AS，不要在自家內部骨幹繞行給別台路由器出去）。\n- 第 8 步：若同為 iBGP（或同為 eBGP），才會比較 **Lowest IGP Metric to BGP Next-Hop**。\n因此第 7 步直接由 **Path A (eBGP)** 勝出！"
+            },
+            {
+                question: "【實務經典陷阱：Null0 防環路由】路由器為了向其他區域做路由匯總 (`10.10.0.0/16`)，自動產生了一條指向 `Null0` 的匯總黑洞路由，目前完整路由表如下。請問當一個封包要前往 **`10.10.3.25`** 時，路由器會如何處理？",
+                code: "Gateway of last resort is 203.0.113.254 to network 0.0.0.0\n\nS*   0.0.0.0/0        [1/0]    via 203.0.113.254\nO    10.10.0.0/16     is a summary, 00:15:22, Null0\nO    10.10.1.0/24     [110/10] via 192.168.1.1\nO    10.10.2.0/24     [110/10] via 192.168.1.2",
+                options: [
+                    "因為沒有 10.10.3.0/24，且 Null0 不是真實實體介面，所以改走預設路由 0.0.0.0/0 送往 203.0.113.254",
+                    "匹配 `10.10.0.0/16` (比 `0.0.0.0/0` 更長！)，封包直接被送入 `Null0` 介面靜默丟棄，不會走預設路由！",
+                    "廣播詢問 192.168.1.1 與 192.168.1.2 誰有 10.10.3.25",
+                    "將封包退回給來源介面再試一次"
+                ],
+                answer: 1,
+                explanation: "這是企業網路故障排除與 CCNP 必考神題！\n1. `Null0` 是一條完全合法的有效路由表條目（俗稱垃圾桶 / 黑洞介面）。\n2. 目的 IP `10.10.3.25`：\n   - 不匹配 `10.10.1.0/24` 與 `10.10.2.0/24`。\n   - **匹配 `10.10.0.0/16` (Null0)**，同時也匹配 `0.0.0.0/0`。\n3. 根據最長前綴匹配 (LPM)，**`/16` 長於 `/0`**！因此封包命中 `10.10.0.0/16` 直接進 `Null0` 丟棄！這正是匯總路由的設計初衷：防止外部透過預設路由送進來的不存在子網流量，又被我方預設路由彈回外部形成無限乒乓路由迴圈！"
+            },
+            {
+                question: "承上題的 `Null0` 路由表，如果是前往 **`10.10.2.88`** 的封包，以及前往 **`8.8.8.8`** 的封包，分別會發生什麼事？",
+                code: "S*   0.0.0.0/0        [1/0]    via 203.0.113.254\nO    10.10.0.0/16     is a summary, 00:15:22, Null0\nO    10.10.1.0/24     [110/10] via 192.168.1.1\nO    10.10.2.0/24     [110/10] via 192.168.1.2",
+                options: [
+                    "10.10.2.88 也會被 Null0 吸走丟棄；8.8.8.8 走 203.0.113.254",
+                    "10.10.2.88 匹配更長的 `/24` 正常走 192.168.1.2 轉發；8.8.8.8 不匹配 `/16` 故匹配 `/0` 走 203.0.113.254",
+                    "兩個封包都會走 203.0.113.254",
+                    "10.10.2.88 走 192.168.1.2；8.8.8.8 被丟棄"
+                ],
+                answer: 1,
+                explanation: "完美展示 `Null0` 為何既能防環又不影響正常明細流量：\n- 前往 `10.10.2.88`：同時匹配 `/24`、`/16` (Null0)、`/0`。因為 **`/24` 最長**，正常轉發給 `192.168.1.2`（只有明細斷線或不存在的子網才會掉進 `/16` Null0）。\n- 前往 `8.8.8.8`：完全不匹配 `10.10.x.x`，最後由 `0.0.0.0/0` (預設路由) 接住送往 `203.0.113.254`。"
+            },
+            {
+                question: "【遞迴查表 Recursive Lookup】請觀察下方路由表，當路由器要轉發封包至 **`198.51.100.25`** 時，最終會從哪一個實體介面送出？第二層封裝的下一跳目標 IP 是誰？",
+                code: "B    198.51.100.0/24  [200/0]  via 10.254.254.1\nO    10.254.254.0/30  [110/20] via 172.16.12.2\nC    172.16.12.0/30   is directly connected, GigabitEthernet0/1\nC    172.16.23.0/30   is directly connected, GigabitEthernet0/2",
+                options: [
+                    "無法轉發並丟棄，因為 10.254.254.1 不是直連網段 IP",
+                    "從 GigabitEthernet0/1 送出，實際交付給直連下一跳 172.16.12.2 (針對 172.16.12.2 解析 ARP)",
+                    "從 GigabitEthernet0/1 送出，但對 10.254.254.1 發送 ARP 廣播",
+                    "從 GigabitEthernet0/2 送出"
+                ],
+                answer: 1,
+                explanation: "iBGP 與靜態路由最常見的「遞迴查表 (Recursive Routing Lookup)」過程：\n1. 第一步查 `198.51.100.25` -> 命中 BGP `198.51.100.0/24`，得知 Next-Hop 為 `10.254.254.1`（無送出介面）。\n2. 第二步遞迴查 `10.254.254.1` -> 命中 OSPF `10.254.254.0/30`，得知 Next-Hop 為 `172.16.12.2`。\n3. 第三步遞迴查 `172.16.12.2` -> 命中 Connected `172.16.12.0/30`，解析出實體出口為 **`GigabitEthernet0/1`**！（在現代 CEF 中會預先算好存入 FIB 表），並查詢直連鄰居 `172.16.12.2` 的 MAC 位址進行封裝轉發。"
+            },
+            {
+                question: "路由器上同時設定了 **PBR (Policy-Based Routing，策略路由)** 於入站介面 Gi0/0（規則：若來源為 `192.168.1.10` 則 `set ip next-hop 10.0.0.99`，且 `10.0.0.99` 直連可達），而一般路由表中有 `0.0.0.0/0 via 10.0.0.1` 與 `8.8.8.8/32 via 10.0.0.2`。當 `192.168.1.10` 發送封包從 Gi0/0 進入要前往 `8.8.8.8` 時，封包會送往哪裡？",
+                options: [
+                    "10.0.0.2，因為 `/32` 主機路由在路由表中的 LPM 優先權高於 PBR",
+                    "10.0.0.99，因為正常 `set ip next-hop` 的 PBR 會在查詢一般路由表 (Normal Routing Table) **之前**先被執行並強制轉發",
+                    "10.0.0.1，因為 PBR 只對預設路由生效",
+                    "封包會複製兩份分別送往 10.0.0.99 與 10.0.0.2"
+                ],
+                answer: 1,
+                explanation: "理解 PBR 與一般路由表的執行順序：\n- 標準 PBR (`set ip next-hop`) 的處理時機在**一般路由表查表 (RIB/FIB Lookup) 之前**！只要符合 route-map 匹配條件且指定的 Next-Hop 可達，連 `/32` 的一般路由表都不會去看，直接強制送往 `10.0.0.99`。\n- （補充進階知識：若指令寫成 `set ip default next-hop`，則順序相反——會先查一般路由表有沒有精確路由，找不到明細時才走 PBR！）"
+            },
+            {
+                question: "某大型路由器啟用了 **VRF (Virtual Routing and Forwarding)**，介面 Gi0/1 被綁定至 `vrf CUSTOMER_A`。全域路由表 (Global RIB) 與 VRF 路由表內容如下。當一個封包從 **Gi0/1** 進入路由器、目的端為 `10.1.1.5` 時，會如何轉發？",
+                code: "[Global Routing Table]\nS    10.1.1.0/29   [1/0]    via 172.16.0.1\nO    10.1.1.0/24   [110/10] via 172.16.0.2\n\n[Routing Table: VRF CUSTOMER_A]\nB    10.1.0.0/16   [20/0]   via 192.168.100.1",
+                options: [
+                    "送往 172.16.0.1，因為 Global 表的 `/29` 遮罩最長且 AD=1",
+                    "送往 192.168.100.1，因為從 `vrf CUSTOMER_A` 介面進來的流量只會查詢該 VRF 獨立隔離的路由表，完全看不見 Global 表（除非另做 Route Leaking）",
+                    "送往 172.16.0.2",
+                    "先查 VRF 表，若遮罩不夠長再去查 Global 表"
+                ],
+                answer: 1,
+                explanation: "VRF 的核心精神就是**路由表完全虛擬化與隔離**！\n一旦入站介面 Gi0/1 屬於 `vrf CUSTOMER_A`，該封包就只能查詢 `VRF CUSTOMER_A` 專屬的 RIB/FIB。即便 Global 路由表裡有更精確的 `/29` 或 `/32`，在沒有特別配置 VRF Route Leaking 的情況下，兩張表形同兩台獨立的實體路由器，因此只會匹配 VRF 內的 `10.1.0.0/16` 送往 `192.168.100.1`。"
+            },
+            {
+                question: "路由器收到兩條透過不同介面建立的 eBGP 鄰居傳來相同的 `0.0.0.0/0` 預設路由，同時內部 OSPF 也傳來 `0.0.0.0/0` (O*E2)，且網管還手寫了一條備援靜態預設路由 `ip route 0.0.0.0 0.0.0.0 10.9.9.9 210`。請問此時 `Gateway of last resort` 會由誰擔任？",
+                code: "候選 0.0.0.0/0 來源：\n1) eBGP Peer A: Weight 0, LocPrf 100, AS_PATH: 65001 65099\n2) eBGP Peer B: Weight 0, LocPrf 150, AS_PATH: 65002 65003 65099\n3) OSPF (O*E2): Cost 1 (預設 AD)\n4) Static Route: via 10.9.9.9, AD 210",
+                options: [
+                    "Static Route (10.9.9.9)，因為靜態預設路由永遠優先成為 Gateway of last resort",
+                    "OSPF (O*E2)，因為 Cost=1 極小",
+                    "eBGP Peer A，因為 eBGP AD=20 最優且 AS_PATH 最短",
+                    "eBGP Peer B！首先 BGP 內部由 LocPrf=150 的 Peer B 擊敗 Peer A 成為 BGP Best Path；接著該 eBGP 路由以 AD=20 擊敗 OSPF (110) 與 Floating Static (210) 進入 RIB"
+                ],
+                answer: 3,
+                explanation: "綜合雙層決策流程（協定內選最佳 -> 跨協定比 AD）：\n1. **第一層（BGP 協定內部選 Best Path）**：Peer A 與 Peer B 同在 BGP Table 競爭 `0.0.0.0/0`。Weight 平手 (0)，接著比 Local Preference：**Peer B (150) > Peer A (100)**，因此 BGP 選出 Peer B 作為唯一的 BGP 代表（不會比到後面的 AS_PATH）。\n2. **第二層（RIB 跨協定比 AD）**：\n   - 勝出的 **eBGP Peer B**：AD = **20**\n   - OSPF：AD = **110**\n   - Floating Static：AD = **210**\n20 最小，最終由 **eBGP Peer B** 寫入 RIB 成為 Gateway of last resort！"
+            },
+            {
+                question: "【終極綜合大魔王題】請綜合檢視下方路由器學到的所有候選資訊（皆已收斂完成且 Next-Hop 皆可達），請問當一個目的 IP 為 **`10.16.159.200`** 的封包進入路由器時，最終會走哪一個 Next-Hop？",
+                code: "路由器收到的有效路由資訊：\n1) Static: 10.16.0.0/16     (AD 1)             via 192.168.0.1\n2) OSPF:   10.16.128.0/19   (AD 110, Cost 50)  via 192.168.0.2\n3) iBGP:   10.16.128.0/19   (AD 200, LocPrf 500) via 192.168.0.3\n4) EIGRP:  10.16.160.0/19   (AD 90, Metric 256) via 192.168.0.4\n5) RIPv2:  10.16.159.128/26 (AD 120, Hop 12)   via 192.168.0.5",
+                options: [
+                    "192.168.0.5 (RIPv2 /26)",
+                    "192.168.0.4 (EIGRP /19)",
+                    "192.168.0.3 (iBGP /19)",
+                    "192.168.0.2 (OSPF /19)"
+                ],
+                answer: 3,
+                explanation: "這題同時考驗了「子網邊界計算 + LPM + 相同前綴 AD 競爭」三大核心能力！一步步拆解：\n1. **檢驗最長的 `/26` (編號 5)**：\n   `10.16.159.128/26` 步長 64，範圍是 `10.16.159.128 ~ 10.16.159.191`。\n   目的 IP 是 `.159.200`，超過 `.191` 了！**不匹配 `/26`！**\n2. **檢驗 `/19` 網段邊界**（第三個八位元借 3 bits，步長 32）：\n   - `10.16.128.0/19` 範圍：`10.16.128.0 ~ 10.16.159.255` -> **`.159.200` 命中此網段！**\n   - `10.16.160.0/19` 範圍：`10.16.160.0 ~ 10.16.191.255` -> 不匹配。\n3. **相同前綴 `10.16.128.0/19` 的 AD 對決 (編號 2 vs 編號 3)**：\n   - OSPF AD = **110**\n   - iBGP AD = **200**（就算 LocPrf=500 也只在 BGP 內有用，進 RIB 看 AD）\n   OSPF (110) 擊敗 iBGP (200) 佔據 `/19` 路由表，且 `/19` 長於 Static 的 `/16`。\n最終答案：**192.168.0.2 (OSPF /19)**！"
+            }
+        ];
+
+        // 應用程式狀態變數
+        let availableQuestions = []; // 不重複題庫池 (抽牌堆)
+        let currentQuizSet = [];     // 存放本次測驗隨機抽出的 10 題
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answered = false;
+
+        // DOM 元素參考
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const questionCounter = document.getElementById('question-counter');
+        const poolBadge = document.getElementById('pool-badge');
+        const scoreDisplay = document.getElementById('score-display');
+        const progressBar = document.getElementById('progress-bar');
+        const questionText = document.getElementById('question-text');
+        const codeBlockWrapper = document.getElementById('code-block-wrapper');
+        const codeBlockContent = document.getElementById('code-block-content');
+        const optionsContainer = document.getElementById('options-container');
+        const explanationBox = document.getElementById('explanation-box');
+        const explanationText = document.getElementById('explanation-text');
+        const nextBtn = document.getElementById('next-btn');
+        const finishBtn = document.getElementById('finish-btn');
+        const finalScore = document.getElementById('final-score');
+        const resultMessage = document.getElementById('result-message');
+        const deckStatusMsg = document.getElementById('deck-status-msg');
+
+        // 使用 Web Crypto API 進行高品質 Fisher-Yates 洗牌
+        function cryptoShuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const randomBuffer = new Uint32Array(1);
+                window.crypto.getRandomValues(randomBuffer);
+                const j = randomBuffer[0] % (i + 1);
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // 開始測驗
+        function startQuiz() {
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            quizScreen.classList.add('fade-in');
+            
+            // 採用「抽牌堆」邏輯：如果可用題庫不足 10 題，則重新填滿 50 題並徹底洗牌
+            if (availableQuestions.length < 10) {
+                availableQuestions = cryptoShuffle([...quizData]);
+            }
+            
+            // 從可用題庫中抽出 10 題 (並從池中移除，保證連續 5 次測驗的 50 題完全不重複)
+            currentQuizSet = availableQuestions.splice(0, 10);
+
+            // 更新題庫剩餘數量標記
+            poolBadge.innerText = `本輪牌堆剩餘 ${availableQuestions.length} 題未抽`;
+
+            // 重置狀態
+            currentQuestionIndex = 0;
+            score = 0;
+            updateScoreDisplay();
+            loadQuestion();
+        }
+
+        // 載入當前題目
+        function loadQuestion() {
+            // 重置 UI 狀態
+            answered = false;
+            explanationBox.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+            finishBtn.classList.add('hidden');
+            optionsContainer.innerHTML = ''; // 清空選項
+
+            const currentData = currentQuizSet[currentQuestionIndex];
+            
+            // 更新進度與題目文字
+            questionCounter.innerText = `問題 ${currentQuestionIndex + 1} / ${currentQuizSet.length}`;
+            progressBar.style.width = `${((currentQuestionIndex + 1) / currentQuizSet.length) * 100}%`;
+            questionText.innerText = `${currentQuestionIndex + 1}. ${currentData.question}`;
+
+            // 檢查是否有路由表或 CLI 候選路徑區塊 (支援 code 或 table 欄位)
+            const cliContent = currentData.code || currentData.table || null;
+            if (cliContent) {
+                codeBlockContent.textContent = cliContent;
+                codeBlockWrapper.classList.remove('hidden');
+            } else {
+                codeBlockContent.textContent = '';
+                codeBlockWrapper.classList.add('hidden');
+            }
+
+            // 1. 動態生成選項前先進行洗牌 (使用 Crypto API 增加選項隨機度)
+            let shuffledOptions = currentData.options.map((text, index) => ({ text, originalIndex: index }));
+            cryptoShuffle(shuffledOptions);
+
+            // 2. 動態生成打亂後的選項按鈕
+            shuffledOptions.forEach((optionObj, displayIndex) => {
+                const button = document.createElement('button');
+                button.className = 'option-btn w-full text-left p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-blue-300 font-medium text-slate-700 flex justify-between items-center gap-3 cursor-pointer';
+                
+                // 記錄原始索引以確保能正確判斷答案
+                button.dataset.originalIndex = optionObj.originalIndex; 
+                
+                const textSpan = document.createElement('span');
+                textSpan.className = 'text-sm sm:text-base leading-snug';
+                textSpan.textContent = `${String.fromCharCode(65 + displayIndex)}. ${optionObj.text}`;
+
+                const iconDiv = document.createElement('div');
+                iconDiv.className = 'icon-container hidden w-6 h-6 rounded-full flex items-center justify-center text-white shrink-0';
+
+                button.appendChild(textSpan);
+                button.appendChild(iconDiv);
+                button.onclick = () => selectOption(optionObj.originalIndex, displayIndex);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        // 處理選項點擊
+        function selectOption(selectedOriginalIndex, selectedDisplayIndex) {
+            if (answered) return; // 防止重複作答
+            answered = true;
+
+            const currentData = currentQuizSet[currentQuestionIndex];
+            const isCorrect = (selectedOriginalIndex === currentData.answer);
+            const allButtons = optionsContainer.querySelectorAll('.option-btn');
+
+            // 禁用所有按鈕並標示紅綠顏色
+            allButtons.forEach((btn, displayIdx) => {
+                btn.disabled = true;
+                btn.classList.remove('hover:border-blue-300', 'cursor-pointer');
+                
+                const iconContainer = btn.querySelector('.icon-container');
+                iconContainer.classList.remove('hidden');
+
+                // 取出按鈕綁定的原始索引
+                const btnOriginalIndex = parseInt(btn.dataset.originalIndex, 10);
+
+                // 標示正確答案
+                if (btnOriginalIndex === currentData.answer) {
+                    btn.classList.add('correct-ans');
+                    iconContainer.classList.add('bg-green-500');
+                    iconContainer.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>';
+                } 
+                // 標示錯誤的選擇
+                else if (displayIdx === selectedDisplayIndex && !isCorrect) {
+                    btn.classList.add('wrong-ans');
+                    iconContainer.classList.add('bg-red-500');
+                    iconContainer.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path></svg>';
+                }
+                else {
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            // 計算分數 (每題 10 分，滿分 100 分)
+            if (isCorrect) {
+                score += 10;
+                updateScoreDisplay();
+            }
+
+            // 顯示逐步推導解析
+            explanationText.textContent = currentData.explanation;
+            explanationBox.classList.remove('hidden');
+            explanationBox.classList.add('fade-in');
+
+            // 顯示下一題或完成按鈕
+            if (currentQuestionIndex < currentQuizSet.length - 1) {
+                nextBtn.classList.remove('hidden');
+                nextBtn.classList.add('fade-in');
+            } else {
+                finishBtn.classList.remove('hidden');
+                finishBtn.classList.add('fade-in');
+            }
+        }
+
+        // 載入下一題
+        function nextQuestion() {
+            currentQuestionIndex++;
+            loadQuestion();
+            // 捲動回卡片頂端方便閱讀新路由表
+            document.getElementById('app-container').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // 更新右上角分數顯示
+        function updateScoreDisplay() {
+            scoreDisplay.innerText = `目前分數：${score}`;
+        }
+
+        // 顯示最終結果
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            resultScreen.classList.add('fade-in');
+
+            finalScore.innerText = score;
+
+            // 依據分數給予不同專業評語
+            if (score === 100) {
+                resultMessage.innerText = "太完美了！無論是子網邊界陷阱、LPM、AD 還是 BGP 屬性都難不倒你，你是 CCIE 等級的路由決策大師！🏆";
+                resultMessage.className = "text-lg sm:text-xl font-bold mb-4 text-emerald-600 max-w-xl mx-auto";
+            } else if (score >= 80) {
+                resultMessage.innerText = "非常出色！你對 RIB 安裝邏輯與 FIB 最長前綴轉發的觀念相當紮實，具備資深網路工程師水準！🚀";
+                resultMessage.className = "text-lg sm:text-xl font-bold mb-4 text-blue-600 max-w-xl mx-auto";
+            } else if (score >= 60) {
+                resultMessage.innerText = "順利及格！基礎選路沒問題，但要特別留意 /26~/30 子網路邊界計算與 Null0 / BGP 屬性的進階陷阱喔！📚";
+                resultMessage.className = "text-lg sm:text-xl font-bold mb-4 text-amber-600 max-w-xl mx-auto";
+            } else {
+                resultMessage.innerText = "路由選路暗藏許多細節！建議牢記『同前綴進表先比 AD 再比 Metric，封包轉發永遠先看最長前綴 LPM』，再挑戰一輪吧！💪";
+                resultMessage.className = "text-lg sm:text-xl font-bold mb-4 text-rose-600 max-w-xl mx-auto";
+            }
+
+            if (availableQuestions.length >= 10) {
+                deckStatusMsg.innerText = `目前題庫牌堆中還有 ${availableQuestions.length} 道全新未出現過的題目等待挑戰！`;
+            } else {
+                deckStatusMsg.innerText = `恭喜完成整套 50 題循環！點擊下方按鈕將重新洗牌開啟新一輪挑戰。`;
+            }
+        }
+
+        // 重新測驗
+        function resetQuiz() {
+            resultScreen.classList.add('hidden');
+            startQuiz();
+        }
+    </script>
+</body>
+</html>
