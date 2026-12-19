@@ -1,0 +1,3045 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ExtremeXOS 企業網路 LAB 互動架構圖 (OSPF + VRRP)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter, JetBrains Mono & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 自訂滾動條 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.35);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.55);
+        }
+
+        /* 純色無網格底圖，方便入門工程師辨識 */
+        .topology-bg-light {
+            background-color: #f8fafc;
+        }
+        .topology-bg-dark {
+            background-color: #0b1120;
+        }
+
+        /* 連線與節點互動樣式 */
+        .net-link {
+            transition: stroke-width 0.2s ease, opacity 0.25s ease, filter 0.2s ease;
+            cursor: pointer;
+        }
+        .net-link-hit {
+            stroke: transparent;
+            stroke-width: 20px;
+            cursor: pointer;
+            fill: none;
+        }
+        .net-node {
+            cursor: grab;
+            transition: filter 0.2s ease, opacity 0.25s ease;
+        }
+        .net-node:active {
+            cursor: grabbing;
+        }
+        .node-selected-ring {
+            animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0%, 100% { stroke-opacity: 0.95; stroke-width: 3px; }
+            50% { stroke-opacity: 0.35; stroke-width: 6px; }
+        }
+        .path-highlight-fwd {
+            stroke-dasharray: 10 6;
+            animation: dash-flow 0.75s linear infinite;
+        }
+        .path-highlight-rev {
+            stroke-dasharray: 6 6;
+            animation: dash-flow-rev 0.75s linear infinite;
+        }
+        @keyframes dash-flow {
+            to { stroke-dashoffset: -16; }
+        }
+        @keyframes dash-flow-rev {
+            to { stroke-dashoffset: 12; }
+        }
+        .drop-pulse-ring {
+            animation: drop-pulse 1.35s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+        }
+        @keyframes drop-pulse {
+            0% { stroke-opacity: 0.95; stroke-width: 3px; }
+            60% { stroke-opacity: 0.25; stroke-width: 8px; }
+            100% { stroke-opacity: 0.95; stroke-width: 3px; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased overflow-hidden h-screen flex flex-col select-none">
+
+    <!-- 頂部導覽列 Header (精簡為 44px 單行) -->
+    <header class="h-11 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-2.5 sm:px-3 flex items-center justify-between z-30 shrink-0 gap-2">
+        <div class="flex items-center gap-2 min-w-0" title="點擊節點查 EXOS 指令與路由表 · 點擊線路模擬斷線 · 支援 VRRP Tracking 與 OSPF Passive 開關實驗">
+            <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-500 to-sky-600 flex items-center justify-center shadow-sm shadow-emerald-500/20 text-white shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path>
+                </svg>
+            </div>
+            <div class="flex items-center gap-1.5 min-w-0">
+                <h1 class="font-bold text-xs sm:text-sm tracking-tight text-slate-900 dark:text-white truncate">ExtremeXOS 互動式 LAB 架構圖</h1>
+                <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 whitespace-nowrap">
+                    OSPF + VRRP
+                </span>
+            </div>
+        </div>
+
+        <!-- 右側工具按鈕 -->
+        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <!-- VLAN 10 OSPF Passive 啟用/停用開關 -->
+            <button id="btnToggleV10Passive" onclick="toggleLanPassive('VLAN10')" class="px-2 py-1 rounded-lg text-[11px] font-semibold border transition flex items-center gap-1" title="切換 R1 / R2 的 vlan10 OSPF Passive 狀態（停用時 R1 與 R2 會經由 L210 建立 OSPF 鄰居）">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500" id="v10PassiveIndicator"></span>
+                <span>V10 Passive: <strong id="v10PassiveLabel">啟用</strong></span>
+            </button>
+
+            <!-- VLAN 20 OSPF Passive 啟用/停用開關 -->
+            <button id="btnToggleV20Passive" onclick="toggleLanPassive('VLAN20')" class="px-2 py-1 rounded-lg text-[11px] font-semibold border transition flex items-center gap-1" title="切換 R3 / R4 的 vlan20 OSPF Passive 狀態（停用時 R3 與 R4 會經由 L220 建立 OSPF 鄰居）">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500" id="v20PassiveIndicator"></span>
+                <span>V20 Passive: <strong id="v20PassiveLabel">啟用</strong></span>
+            </button>
+
+            <!-- VRRP Tracking 啟用/停用開關 -->
+            <button id="btnToggleTracking" onclick="toggleVrrpTracking()" class="px-2 py-1 rounded-lg text-[11px] font-semibold border transition flex items-center gap-1" title="切換 VRRP 上行追蹤 (track-mode all) 啟用或停用，比較上行全斷時是否發生黑洞">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500" id="trackingIndicator"></span>
+                <span>Tracking: <strong id="trackingLabel">啟用</strong></span>
+            </button>
+
+            <!-- 顯示詳細 IP / Port 標籤切換 -->
+            <button id="btnToggleIpLabels" onclick="toggleIpLabels()" class="px-2 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition flex items-center gap-1" title="顯示或隱藏 Port 號、Tagged/Untagged、對接網段與 Loopback IP 標籤">
+                <span class="w-1.5 h-1.5 rounded-full bg-sky-500" id="ipLabelIndicator"></span>
+                <span>標籤</span>
+            </button>
+
+            <!-- 顯示協定區域背景框切換 -->
+            <button id="btnToggleZones" onclick="toggleDomainZones()" class="px-2 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition flex items-center gap-1" title="顯示或隱藏 VLAN / VRRP / OSPF 分區框">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500" id="zoneIndicator"></span>
+                <span>分區</span>
+            </button>
+
+            <!-- 匯出 SVG -->
+            <button onclick="exportSVG()" class="px-2 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center gap-1 text-slate-700 dark:text-slate-200" title="匯出純色背景向量 SVG 架構圖">
+                <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                </svg>
+                <span class="hidden md:inline">SVG</span>
+            </button>
+
+            <!-- 下載獨立 HTML -->
+            <button onclick="downloadStandaloneHTML()" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm shadow-indigo-500/20 transition flex items-center gap-1" title="下載完整獨立 HTML 檔案">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                </svg>
+                <span class="hidden sm:inline">.html</span>
+            </button>
+
+            <!-- 深淺色切換 -->
+            <button onclick="toggleTheme()" class="px-2 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center gap-1 text-slate-700 dark:text-slate-200" title="切換淺色/深色主題">
+                <svg id="iconSun" class="w-3.5 h-3.5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                </svg>
+                <svg id="iconMoon" class="w-3.5 h-3.5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                </svg>
+                <span id="themeToggleLabel" class="hidden sm:inline">深色</span>
+            </button>
+
+            <!-- 桌面版右側欄收合/展開按鈕 -->
+            <button id="btnToggleDesktopSidebar" onclick="toggleDesktopSidebar()" class="hidden lg:flex px-2 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition items-center gap-1 text-slate-700 dark:text-slate-200" title="收合或展開右側資訊面板以放大畫布">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3h10a2 2 0 012 2v14a2 2 0 01-2 2H9m0-18H5a2 2 0 00-2 2v14a2 2 0 002 2h4m0-18v18"></path>
+                </svg>
+                <span id="desktopSidebarLabel">收合側欄</span>
+            </button>
+
+            <!-- 行動版側邊欄開關 -->
+            <button onclick="toggleMobileDrawer()" class="lg:hidden p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300" title="開啟側邊欄">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"></path>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- 主工作區 Main Content -->
+    <div class="flex-1 flex overflow-hidden relative">
+
+        <!-- 左側主畫布區 -->
+        <main class="flex-1 flex flex-col relative overflow-hidden min-w-0">
+
+            <!-- 獨立薄型子工具列 (物理隔離畫布，徹底不遮擋拓撲與分區標題) -->
+            <div class="border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 px-2.5 py-1 flex items-center justify-between gap-1.5 z-20 shrink-0">
+                <!-- 區塊篩選膠囊 -->
+                <div class="flex items-center gap-0.5 bg-slate-100/90 dark:bg-slate-800/80 p-0.5 rounded-lg overflow-x-auto">
+                    <button onclick="setProtocolFilter('ALL')" id="filter-ALL" class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition bg-slate-900 text-white dark:bg-white dark:text-slate-900 whitespace-nowrap">
+                        全部
+                    </button>
+                    <button onclick="setProtocolFilter('VLAN10')" id="filter-VLAN10" class="px-2 py-0.5 rounded-md text-[11px] font-medium transition flex items-center gap-1 hover:bg-sky-500/10 text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                        <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+                        VLAN 10
+                    </button>
+                    <button onclick="setProtocolFilter('OSPF')" id="filter-OSPF" class="px-2 py-0.5 rounded-md text-[11px] font-medium transition flex items-center gap-1 hover:bg-emerald-500/10 text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        OSPF
+                    </button>
+                    <button onclick="setProtocolFilter('VLAN20')" id="filter-VLAN20" class="px-2 py-0.5 rounded-md text-[11px] font-medium transition flex items-center gap-1 hover:bg-violet-500/10 text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                        <span class="w-2 h-2 rounded-full bg-violet-500"></span>
+                        VLAN 20
+                    </button>
+                </div>
+
+                <!-- 畫布縮放與重置工具組 -->
+                <div class="flex items-center gap-0.5 bg-slate-100/90 dark:bg-slate-800/80 p-0.5 rounded-lg shrink-0">
+                    <button onclick="zoomCanvas(1.18)" class="p-1 rounded-md hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition" title="放大">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                    </button>
+                    <span id="zoomPercent" class="text-[10.5px] font-mono px-1 text-slate-500 dark:text-slate-400 min-w-[38px] text-center">100%</span>
+                    <button onclick="zoomCanvas(0.85)" class="p-1 rounded-md hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition" title="縮小">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 12H6"></path></svg>
+                    </button>
+                    <div class="w-px h-3.5 bg-slate-300 dark:bg-slate-700 mx-0.5"></div>
+                    <button onclick="fitView()" class="px-1.5 py-0.5 rounded-md text-[11px] font-medium hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition whitespace-nowrap" title="置中適應畫面">
+                        適應
+                    </button>
+                    <button onclick="resetTopologyLayout()" class="px-1.5 py-0.5 rounded-md text-[11px] font-medium bg-white dark:bg-slate-700 hover:bg-rose-500/10 hover:text-rose-500 text-slate-700 dark:text-slate-200 transition whitespace-nowrap" title="重置節點位置並恢復所有斷線">
+                        重置
+                    </button>
+                </div>
+            </div>
+
+            <!-- 互動 SVG 畫布容器 (純色無網格底圖) -->
+            <div id="canvasContainer" class="flex-1 min-h-0 w-full topology-bg-light relative overflow-hidden cursor-grab active:cursor-grabbing">
+                <svg id="topologySvg" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <filter id="glow-emerald" x="-30%" y="-30%" width="160%" height="160%">
+                            <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#10b981" flood-opacity="0.3"></feDropShadow>
+                        </filter>
+                        <filter id="glow-sky" x="-30%" y="-30%" width="160%" height="160%">
+                            <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0ea5e9" flood-opacity="0.3"></feDropShadow>
+                        </filter>
+                        <filter id="glow-violet" x="-30%" y="-30%" width="160%" height="160%">
+                            <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#8b5cf6" flood-opacity="0.3"></feDropShadow>
+                        </filter>
+                        <filter id="glow-rose" x="-30%" y="-30%" width="160%" height="160%">
+                            <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#f43f5e" flood-opacity="0.4"></feDropShadow>
+                        </filter>
+                        <filter id="packet-glow" x="-50%" y="-50%" width="200%" height="200%">
+                            <feGaussianBlur stdDeviation="3.5" result="blur"></feGaussianBlur>
+                            <feMerge>
+                                <feMergeNode in="blur"></feMergeNode>
+                                <feMergeNode in="SourceGraphic"></feMergeNode>
+                            </feMerge>
+                        </filter>
+                    </defs>
+
+                    <g id="viewportGroup">
+                        <g id="zonesLayer"></g>
+                        <g id="linksLayer"></g>
+                        <g id="nodesLayer"></g>
+                        <g id="portLabelsLayer"></g>
+                        <g id="packetsLayer"></g>
+                        <g id="dropMarkerLayer"></g>
+                    </g>
+                </svg>
+
+                <!-- 左下角快速實驗情境與斷線狀態提示 -->
+                <div class="absolute left-2.5 bottom-2 z-20 flex flex-wrap items-center gap-1.5 pointer-events-none">
+                    <!-- 斷線狀態徽章 -->
+                    <div id="downLinksBanner" class="bg-rose-600/95 text-white px-2.5 py-1 rounded-lg shadow-md text-[10.5px] font-medium flex items-center gap-1.5 backdrop-blur-sm hidden pointer-events-auto">
+                        <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
+                        <span id="downLinksCountText">模擬斷線中</span>
+                        <button onclick="restoreAllLinks()" class="underline font-bold ml-0.5 hover:text-rose-100">恢復</button>
+                    </div>
+
+                    <!-- 新手一鍵故障實驗情境 -->
+                    <div class="bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 px-2 py-1 rounded-lg shadow-sm text-[10.5px] flex flex-wrap items-center gap-1 pointer-events-auto">
+                        <span class="font-bold text-slate-500 dark:text-slate-400">LAB:</span>
+                        <button onclick="runLabScenario('normal')" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/15 hover:text-emerald-600 dark:hover:text-emerald-400 font-medium transition">正常</button>
+                        <button onclick="runLabScenario('cut_v14')" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/15 hover:text-amber-600 dark:hover:text-amber-400 font-medium transition" title="斷開 R1-R4 (vlan14)，觀察 OSPF 自動繞行下路">① 斷 vlan14</button>
+                        <button onclick="runLabScenario('r1_uplink_fail')" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400 font-medium transition" title="同時斷開 R1 的 vlan14 與 vlan12，搭配頂部 Tracking 與 V10 Passive 開關觀察黑洞、切換與髮夾彎繞送">② R1 雙上行全斷</button>
+                        <button onclick="runLabScenario('r1_power_off')" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400 font-medium transition" title="模擬整台 R1 斷電，R2 接手 VRRP Master">③ R1 整機斷電</button>
+                    </div>
+                </div>
+
+                <!-- 右下角精簡圖例 -->
+                <div class="hidden xl:flex absolute right-2.5 bottom-2 z-20 bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 px-2.5 py-1 rounded-lg shadow-sm text-[10px] items-center gap-2.5 pointer-events-none text-slate-600 dark:text-slate-300">
+                    <span class="flex items-center gap-1"><span class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono font-bold text-[9px]">P#[T]</span> Tagged</span>
+                    <span class="flex items-center gap-1"><span class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono font-bold text-[9px]">P#[U]</span> Untagged</span>
+                    <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> MASTER</span>
+                    <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> BACKUP</span>
+                    <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> FAILED</span>
+                </div>
+            </div>
+
+            <!-- 底部 Ping / Traceroute 模擬器面板 (單行緊湊列 + 可收折) -->
+            <section id="simSection" class="border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-3 py-1.5 z-20 shrink-0">
+                <div class="max-w-7xl mx-auto flex flex-col gap-1.5">
+                    <div class="flex items-center justify-between gap-2 flex-nowrap overflow-x-auto">
+                        <div class="flex items-center gap-1.5 flex-nowrap shrink-0">
+                            <div class="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                                </svg>
+                                <span>Ping 模擬</span>
+                            </div>
+
+                            <div class="flex items-center gap-1">
+                                <label for="simSource" class="text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">來源</label>
+                                <select id="simSource" class="text-[11px] font-mono rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-1.5 py-1 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 max-w-[148px]"></select>
+                            </div>
+
+                            <button onclick="swapSimEndpoints()" class="p-1 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition shrink-0" title="對調來源與目的端">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                                </svg>
+                            </button>
+
+                            <div class="flex items-center gap-1">
+                                <label for="simTarget" class="text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">目的</label>
+                                <select id="simTarget" class="text-[11px] font-mono rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-1.5 py-1 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 max-w-[148px]"></select>
+                            </div>
+
+                            <button id="btnRunPing" onclick="runPacketSimulation()" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm shadow-emerald-500/20 transition flex items-center gap-1 whitespace-nowrap">
+                                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path>
+                                </svg>
+                                <span>發送 Ping</span>
+                            </button>
+                            <button onclick="clearSimulation()" class="px-2 py-1 rounded-md text-[11px] font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition whitespace-nowrap">
+                                清除
+                            </button>
+                        </div>
+
+                        <!-- 收折/展開底部結果列按鈕 -->
+                        <button id="btnToggleSimPanel" onclick="toggleSimPanel()" class="px-2 py-1 rounded-md text-[10.5px] font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition whitespace-nowrap shrink-0" title="收折或展開 Ping 結果列以擴大畫布">
+                            收折結果 ▾
+                        </button>
+                    </div>
+
+                    <!-- 逐跳 Traceroute 結果顯示列 -->
+                    <div id="traceResultBox" class="min-h-[34px] rounded-lg bg-slate-100/90 dark:bg-slate-950/80 border border-slate-200/80 dark:border-slate-800 px-2.5 py-1.5 flex flex-col justify-center gap-1 overflow-x-auto text-[11px]"></div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 右側詳細資訊與 ExtremeXOS 設定側邊欄 Inspector Sidebar (340px) -->
+        <aside id="inspectorDrawer" class="fixed inset-y-11 right-0 z-30 w-80 sm:w-[340px] bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 transform translate-x-full lg:translate-x-0 lg:static lg:inset-auto transition-transform duration-200 ease-in-out flex flex-col shrink-0 shadow-2xl lg:shadow-none">
+
+            <!-- 側邊欄頂部 3 頁籤 -->
+            <div class="p-2 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg w-full">
+                    <button onclick="switchSidebarTab('inspector')" id="tabBtn-inspector" class="flex-1 py-1 px-1.5 rounded-md text-[11px] font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition whitespace-nowrap flex items-center justify-center gap-1">
+                        設備 / CLI
+                    </button>
+                    <button onclick="switchSidebarTab('routes')" id="tabBtn-routes" class="flex-1 py-1 px-1.5 rounded-md text-[11px] font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition whitespace-nowrap flex items-center justify-center gap-1">
+                        <span>路由 / VRRP</span>
+                        <span id="routesTabBadge" class="hidden px-1 py-0.2 rounded-full text-[9px] font-bold bg-amber-500 text-slate-950 leading-tight">⚡</span>
+                    </button>
+                    <button onclick="switchSidebarTab('overview')" id="tabBtn-overview" class="flex-1 py-1 px-1.5 rounded-md text-[11px] font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition whitespace-nowrap flex items-center justify-center gap-1">
+                        接線 / IP
+                    </button>
+                </div>
+                <button onclick="toggleMobileDrawer()" class="lg:hidden ml-1.5 p-1 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <!-- 頁籤內容 1: 設備詳情與 ExtremeXOS CLI -->
+            <div id="tabContent-inspector" class="flex-1 overflow-y-auto p-3 space-y-3"></div>
+
+            <!-- 頁籤內容 2: 即時路由表 / VRRP / OSPF Neighbor -->
+            <div id="tabContent-routes" class="flex-1 overflow-y-auto p-3 space-y-2.5 hidden"></div>
+
+            <!-- 頁籤內容 3: 全網段 IP、Port 接線與 VRRP 總覽 -->
+            <div id="tabContent-overview" class="flex-1 overflow-y-auto p-3 space-y-3 text-[11.5px] hidden"></div>
+        </aside>
+    </div>
+
+    <!-- 右下角 Toast 通知 -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // =========================================================================
+        // 1. 網路拓撲完整資料模型 (OSPF + VRRP · ExtremeXOS LAB)
+        // =========================================================================
+        const INITIAL_NODES = [
+            // --- 左側終端與 L2 交換器 ---
+            {
+                id: 'PC1', label: 'PC1', type: 'pc', x: 90, y: 345, labelPos: 'bottom',
+                ip: '10.10.10.10/24', ipOnly: '10.10.10.10', subnet: '10.10.10.0/24',
+                gw: '10.10.10.254', gwShort: 'GW: .254 (VRRP)', vlan: 'vlan10',
+                protocols: ['VLAN10'], role: '左側終端主機 (VLAN 10)',
+                description: '位於左側存取網段 VLAN 10，連接至 L210 的 Port 5 (Untagged)。預設閘道指向 VRRP VRID 10 虛擬 IP 10.10.10.254。'
+            },
+            {
+                id: 'L210', label: 'L210', type: 'switch', x: 310, y: 345,
+                mgmtIp: '10.10.10.253/24', mgmtIpOnly: '10.10.10.253', subnet: '10.10.10.0/24',
+                gw: '10.10.10.254', vlan: 'vlan10', vlanTag: 10,
+                protocols: ['VLAN10'], role: '左側二層交換器 (VLAN 10 匯聚)',
+                description: '純二層交換器 (不啟用 ipforwarding)，負責橋接 PC1 與雙上行閘道 R1 / R2。配置管理 IP 10.10.10.253/24 與預設閘道 .254 以供遠端納管。',
+                interfaces: [
+                    { name: 'Port 1 [Tagged]', vlan: 'vlan10 (VID 10)', ip: 'L2 Switchport', peer: 'R1 Port 1 (10.10.10.1)' },
+                    { name: 'Port 2 [Tagged]', vlan: 'vlan10 (VID 10)', ip: 'L2 Switchport', peer: 'R2 Port 2 (10.10.10.2)' },
+                    { name: 'Port 5 [Untagged]', vlan: 'vlan10 (VID 10)', ip: 'L2 Access Port', peer: 'PC1 (10.10.10.10)' },
+                    { name: 'VLAN vlan10 (Mgmt)', vlan: 'VID 10', ip: '10.10.10.253/24', peer: 'Default GW: 10.10.10.254' }
+                ]
+            },
+
+            // --- 核心四台 L3 路由器 (R1, R2, R4, R3) ---
+            {
+                id: 'R1', label: 'R1', type: 'router', x: 560, y: 195,
+                loopback: '10.0.0.1/32', loopbackIp: '10.0.0.1', loBadgePos: 'top',
+                protocols: ['VLAN10', 'OSPF'],
+                role: '左上核心路由器 · VRRP 10 Master',
+                lanVlan: 'vlan10', lanSubnet: '10.10.10.0/24', lanIp: '10.10.10.1',
+                vrrp: {
+                    vlan: 'vlan10', vrid: 10, vip: '10.10.10.254',
+                    priority: 200, preempt: true, defaultRole: 'MASTER',
+                    peer: 'R2', lanLinkId: 'L-L210-R1',
+                    trackVlans: [
+                        { vlan: 'vlan14', linkId: 'L-R1-R4' },
+                        { vlan: 'vlan12', linkId: 'L-R1-R2' }
+                    ]
+                },
+                description: '左側 VLAN 10 預設 VRRP Master (VRID 10, Priority 200)。配置 Loopback0 (10.0.0.1/32) 作為 OSPF Router-ID；lo0 設為 OSPF Passive，vlan10 可由頂部開關切換 Passive，核心透過 vlan14 (R4) 與 vlan12 (R2) 建立 Broadcast OSPF 鄰居。',
+                interfaces: [
+                    { name: 'VLAN lo0 (Loopback)', vlan: 'loopback-mode', ip: '10.0.0.1/32', peer: 'OSPF Router-ID (Passive)' },
+                    { name: 'Port 1 [Tagged]', vlan: 'vlan10 (VID 10)', ip: '10.10.10.1/24', peer: 'L210 Port 1 · VRRP 10 VIP .254 (Passive)' },
+                    { name: 'Port 2 [Tagged]', vlan: 'vlan12 (VID 12)', ip: '10.10.12.1/24', peer: 'R2 Port 1 (10.10.12.2) [OSPF]' },
+                    { name: 'Port 4 [Tagged]', vlan: 'vlan14 (VID 14)', ip: '10.10.14.1/24', peer: 'R4 Port 1 (10.10.14.4) [OSPF]' }
+                ]
+            },
+            {
+                id: 'R2', label: 'R2', type: 'router', x: 560, y: 495,
+                loopback: '10.0.0.2/32', loopbackIp: '10.0.0.2', loBadgePos: 'bottom',
+                protocols: ['VLAN10', 'OSPF'],
+                role: '左下核心路由器 · VRRP 10 Backup',
+                lanVlan: 'vlan10', lanSubnet: '10.10.10.0/24', lanIp: '10.10.10.2',
+                vrrp: {
+                    vlan: 'vlan10', vrid: 10, vip: '10.10.10.254',
+                    priority: 100, preempt: true, defaultRole: 'BACKUP',
+                    peer: 'R1', lanLinkId: 'L-L210-R2',
+                    trackVlans: [
+                        { vlan: 'vlan12', linkId: 'L-R1-R2' },
+                        { vlan: 'vlan23', linkId: 'L-R2-R3' }
+                    ]
+                },
+                description: '左側 VLAN 10 備援閘道 VRRP Backup (VRID 10, Priority 100)。當 R1 故障或觸發 VRRP Tracking 失效時，立即接手 VIP 10.10.10.254 並透過下方 vlan23 轉發流量。',
+                interfaces: [
+                    { name: 'VLAN lo0 (Loopback)', vlan: 'loopback-mode', ip: '10.0.0.2/32', peer: 'OSPF Router-ID (Passive)' },
+                    { name: 'Port 2 [Tagged]', vlan: 'vlan10 (VID 10)', ip: '10.10.10.2/24', peer: 'L210 Port 2 · VRRP 10 VIP .254 (Passive)' },
+                    { name: 'Port 1 [Tagged]', vlan: 'vlan12 (VID 12)', ip: '10.10.12.2/24', peer: 'R1 Port 2 (10.10.12.1) [OSPF]' },
+                    { name: 'Port 3 [Tagged]', vlan: 'vlan23 (VID 23)', ip: '10.10.23.2/24', peer: 'R3 Port 2 (10.10.23.3) [OSPF]' }
+                ]
+            },
+            {
+                id: 'R4', label: 'R4', type: 'router', x: 960, y: 195,
+                loopback: '10.0.0.4/32', loopbackIp: '10.0.0.4', loBadgePos: 'top',
+                protocols: ['OSPF', 'VLAN20'],
+                role: '右上核心路由器 · VRRP 20 Master',
+                lanVlan: 'vlan20', lanSubnet: '10.20.20.0/24', lanIp: '10.20.20.4',
+                vrrp: {
+                    vlan: 'vlan20', vrid: 20, vip: '10.20.20.254',
+                    priority: 200, preempt: true, defaultRole: 'MASTER',
+                    peer: 'R3', lanLinkId: 'L-R4-L220',
+                    trackVlans: [
+                        { vlan: 'vlan14', linkId: 'L-R1-R4' },
+                        { vlan: 'vlan34', linkId: 'L-R4-R3' }
+                    ]
+                },
+                description: '右側 VLAN 20 預設 VRRP Master (VRID 20, Priority 200)。常態下與左上 R1 構成對稱上方主路徑 (vlan14)，承載 PC1 ↔ PC2 雙向流量。',
+                interfaces: [
+                    { name: 'VLAN lo0 (Loopback)', vlan: 'loopback-mode', ip: '10.0.0.4/32', peer: 'OSPF Router-ID (Passive)' },
+                    { name: 'Port 4 [Tagged]', vlan: 'vlan20 (VID 20)', ip: '10.20.20.4/24', peer: 'L220 Port 4 · VRRP 20 VIP .254 (Passive)' },
+                    { name: 'Port 1 [Tagged]', vlan: 'vlan14 (VID 14)', ip: '10.10.14.4/24', peer: 'R1 Port 4 (10.10.14.1) [OSPF]' },
+                    { name: 'Port 3 [Tagged]', vlan: 'vlan34 (VID 34)', ip: '10.10.34.4/24', peer: 'R3 Port 4 (10.10.34.3) [OSPF]' }
+                ]
+            },
+            {
+                id: 'R3', label: 'R3', type: 'router', x: 960, y: 495,
+                loopback: '10.0.0.3/32', loopbackIp: '10.0.0.3', loBadgePos: 'bottom',
+                protocols: ['OSPF', 'VLAN20'],
+                role: '右下核心路由器 · VRRP 20 Backup',
+                lanVlan: 'vlan20', lanSubnet: '10.20.20.0/24', lanIp: '10.20.20.3',
+                vrrp: {
+                    vlan: 'vlan20', vrid: 20, vip: '10.20.20.254',
+                    priority: 100, preempt: true, defaultRole: 'BACKUP',
+                    peer: 'R4', lanLinkId: 'L-R3-L220',
+                    trackVlans: [
+                        { vlan: 'vlan23', linkId: 'L-R2-R3' },
+                        { vlan: 'vlan34', linkId: 'L-R4-R3' }
+                    ]
+                },
+                description: '右側 VLAN 20 備援閘道 VRRP Backup (VRID 20, Priority 100)。當 R4 故障或觸發 VRRP Tracking 失效時，接手 VIP 10.20.20.254 維持右側網段對外連線。',
+                interfaces: [
+                    { name: 'VLAN lo0 (Loopback)', vlan: 'loopback-mode', ip: '10.0.0.3/32', peer: 'OSPF Router-ID (Passive)' },
+                    { name: 'Port 3 [Tagged]', vlan: 'vlan20 (VID 20)', ip: '10.20.20.3/24', peer: 'L220 Port 3 · VRRP 20 VIP .254 (Passive)' },
+                    { name: 'Port 2 [Tagged]', vlan: 'vlan23 (VID 23)', ip: '10.10.23.3/24', peer: 'R2 Port 3 (10.10.23.2) [OSPF]' },
+                    { name: 'Port 4 [Tagged]', vlan: 'vlan34 (VID 34)', ip: '10.10.34.3/24', peer: 'R4 Port 3 (10.10.34.4) [OSPF]' }
+                ]
+            },
+
+            // --- 右側 L2 交換器與終端 ---
+            {
+                id: 'L220', label: 'L220', type: 'switch', x: 1210, y: 345,
+                mgmtIp: '10.20.20.253/24', mgmtIpOnly: '10.20.20.253', subnet: '10.20.20.0/24',
+                gw: '10.20.20.254', vlan: 'vlan20', vlanTag: 20,
+                protocols: ['VLAN20'], role: '右側二層交換器 (VLAN 20 匯聚)',
+                description: '純二層交換器 (不啟用 ipforwarding)，負責橋接 PC2 與雙上行閘道 R4 / R3。配置管理 IP 10.20.20.253/24 與預設閘道 .254 以供遠端納管。',
+                interfaces: [
+                    { name: 'Port 4 [Tagged]', vlan: 'vlan20 (VID 20)', ip: 'L2 Switchport', peer: 'R4 Port 4 (10.20.20.4)' },
+                    { name: 'Port 3 [Tagged]', vlan: 'vlan20 (VID 20)', ip: 'L2 Switchport', peer: 'R3 Port 3 (10.20.20.3)' },
+                    { name: 'Port 5 [Untagged]', vlan: 'vlan20 (VID 20)', ip: 'L2 Access Port', peer: 'PC2 (10.20.20.20)' },
+                    { name: 'VLAN vlan20 (Mgmt)', vlan: 'VID 20', ip: '10.20.20.253/24', peer: 'Default GW: 10.20.20.254' }
+                ]
+            },
+            {
+                id: 'PC2', label: 'PC2', type: 'pc', x: 1430, y: 345, labelPos: 'bottom',
+                ip: '10.20.20.20/24', ipOnly: '10.20.20.20', subnet: '10.20.20.0/24',
+                gw: '10.20.20.254', gwShort: 'GW: .254 (VRRP)', vlan: 'vlan20',
+                protocols: ['VLAN20'], role: '右側終端主機 (VLAN 20)',
+                description: '位於右側存取網段 VLAN 20，連接至 L220 的 Port 5 (Untagged)。預設閘道指向 VRRP VRID 20 虛擬 IP 10.20.20.254。'
+            }
+        ];
+
+        const INITIAL_LINKS = [
+            // 左側 VLAN 10 區域
+            {
+                id: 'L-PC1-L210', source: 'PC1', target: 'L210', protocol: 'VLAN10', vlan: 'vlan10', label: 'vlan10',
+                subnet: '10.10.10.0/24', srcPort: 'NIC', dstPort: 'P5[U]',
+                srcIp: '.10', dstIp: '', srcFullIp: '10.10.10.10', dstFullIp: '10.10.10.253',
+                status: 'up', isL2Access: true
+            },
+            {
+                id: 'L-L210-R1', source: 'L210', target: 'R1', protocol: 'VLAN10', vlan: 'vlan10', label: 'vlan10 · VRRP 10',
+                subnet: '10.10.10.0/24', srcPort: 'P1[T]', dstPort: 'P1[T]',
+                srcIp: '', dstIp: '.1', srcFullIp: '10.10.10.253', dstFullIp: '10.10.10.1',
+                status: 'up', vrrpSide: 'VLAN10'
+            },
+            {
+                id: 'L-L210-R2', source: 'L210', target: 'R2', protocol: 'VLAN10', vlan: 'vlan10', label: 'vlan10 · VRRP 10',
+                subnet: '10.10.10.0/24', srcPort: 'P2[T]', dstPort: 'P2[T]',
+                srcIp: '', dstIp: '.2', srcFullIp: '10.10.10.253', dstFullIp: '10.10.10.2',
+                status: 'up', vrrpSide: 'VLAN10'
+            },
+
+            // 中央 OSPF Area 0 核心對接 (Broadcast, 10.10.xx.0/24)
+            {
+                id: 'L-R1-R4', source: 'R1', target: 'R4', protocol: 'OSPF', vlan: 'vlan14', label: 'vlan14 · OSPF',
+                subnet: '10.10.14.0/24', srcPort: 'P4[T]', dstPort: 'P1[T]',
+                srcIp: '.1', dstIp: '.4', srcFullIp: '10.10.14.1', dstFullIp: '10.10.14.4',
+                cost: 4, status: 'up'
+            },
+            {
+                id: 'L-R1-R2', source: 'R1', target: 'R2', protocol: 'OSPF', vlan: 'vlan12', label: 'vlan12 · OSPF',
+                subnet: '10.10.12.0/24', srcPort: 'P2[T]', dstPort: 'P1[T]',
+                srcIp: '.1', dstIp: '.2', srcFullIp: '10.10.12.1', dstFullIp: '10.10.12.2',
+                cost: 4, status: 'up'
+            },
+            {
+                id: 'L-R2-R3', source: 'R2', target: 'R3', protocol: 'OSPF', vlan: 'vlan23', label: 'vlan23 · OSPF',
+                subnet: '10.10.23.0/24', srcPort: 'P3[T]', dstPort: 'P2[T]',
+                srcIp: '.2', dstIp: '.3', srcFullIp: '10.10.23.2', dstFullIp: '10.10.23.3',
+                cost: 4, status: 'up'
+            },
+            {
+                id: 'L-R4-R3', source: 'R4', target: 'R3', protocol: 'OSPF', vlan: 'vlan34', label: 'vlan34 · OSPF',
+                subnet: '10.10.34.0/24', srcPort: 'P3[T]', dstPort: 'P4[T]',
+                srcIp: '.4', dstIp: '.3', srcFullIp: '10.10.34.4', dstFullIp: '10.10.34.3',
+                cost: 4, status: 'up'
+            },
+
+            // 右側 VLAN 20 區域
+            {
+                id: 'L-R4-L220', source: 'R4', target: 'L220', protocol: 'VLAN20', vlan: 'vlan20', label: 'vlan20 · VRRP 20',
+                subnet: '10.20.20.0/24', srcPort: 'P4[T]', dstPort: 'P4[T]',
+                srcIp: '.4', dstIp: '', srcFullIp: '10.20.20.4', dstFullIp: '10.20.20.253',
+                status: 'up', vrrpSide: 'VLAN20'
+            },
+            {
+                id: 'L-R3-L220', source: 'R3', target: 'L220', protocol: 'VLAN20', vlan: 'vlan20', label: 'vlan20 · VRRP 20',
+                subnet: '10.20.20.0/24', srcPort: 'P3[T]', dstPort: 'P3[T]',
+                srcIp: '.3', dstIp: '', srcFullIp: '10.20.20.3', dstFullIp: '10.20.20.253',
+                status: 'up', vrrpSide: 'VLAN20'
+            },
+            {
+                id: 'L-L220-PC2', source: 'L220', target: 'PC2', protocol: 'VLAN20', vlan: 'vlan20', label: 'vlan20',
+                subnet: '10.20.20.0/24', srcPort: 'P5[U]', dstPort: 'NIC',
+                srcIp: '', dstIp: '.20', srcFullIp: '10.20.20.253', dstFullIp: '10.20.20.20',
+                status: 'up', isL2Access: true
+            }
+        ];
+
+        const PROTOCOL_STYLES = {
+            VLAN10: {
+                stroke: '#0ea5e9',
+                badgeBgDark: '#082f49',
+                badgeBgLight: '#e0f2fe',
+                badgeTextDark: '#38bdf8',
+                badgeTextLight: '#0369a1',
+                name: 'VLAN 10 · VRRP VRID 10'
+            },
+            OSPF: {
+                stroke: '#10b981',
+                badgeBgDark: '#022c22',
+                badgeBgLight: '#d1fae5',
+                badgeTextDark: '#34d399',
+                badgeTextLight: '#047857',
+                name: 'OSPF Area 0.0.0.0 (Broadcast)'
+            },
+            VLAN20: {
+                stroke: '#8b5cf6',
+                badgeBgDark: '#2e1065',
+                badgeBgLight: '#ede9fe',
+                badgeTextDark: '#a78bfa',
+                badgeTextLight: '#6d28d9',
+                name: 'VLAN 20 · VRRP VRID 20'
+            }
+        };
+
+        // =========================================================================
+        // 2. 應用程式狀態管理 State
+        // =========================================================================
+        let nodes = JSON.parse(JSON.stringify(INITIAL_NODES));
+        let links = JSON.parse(JSON.stringify(INITIAL_LINKS));
+
+        let vrrpTrackingEnabled = true; // VRRP Tracking 開關 (預設啟用)
+        let vlan10OspfPassive = true;   // R1 / R2 vlan10 OSPF Passive 開關 (預設啟用)
+        let vlan20OspfPassive = true;   // R3 / R4 vlan20 OSPF Passive 開關 (預設啟用)
+        let selectedItem = { type: 'node', id: 'R1' };
+        let lastSelectedNodeId = 'R1';
+        let activeSidebarTab = 'inspector'; // 'inspector' | 'routes' | 'overview'
+        let routeViewMode = 'table';        // 'table' | 'cli'
+        let cliSubTab = 'iproute';          // 'iproute' | 'vrrp' | 'ospf'
+        let routeProtoFilter = 'ALL';       // 'ALL' | 'd' | 'o'
+        let routeSearchQuery = '';
+        let prevRoutingSnapshot = {};
+        let hasRouteConvergenceBadge = false;
+
+        let activeFilter = 'ALL';
+        let showDomainZones = true;
+        let showIpLabels = true;
+        let desktopSidebarOpen = true;
+        let simResultCollapsed = false;
+
+        // 模擬結果與丟包駐留狀態
+        let activeSimResult = null; // { fwdNodes, fwdLinks, revNodes, revLinks, asymmetric }
+        let activeDropMarker = null; // { nodeId, label }
+        let simAnimationTimer = null;
+
+        // 畫布平移與縮放狀態
+        let transform = { x: 0, y: 0, scale: 1 };
+        let isPanning = false;
+        let panStart = { x: 0, y: 0 };
+        let draggingNode = null;
+        let dragOffset = { x: 0, y: 0 };
+        let hasDraggedMove = false;
+
+        const svgEl = document.getElementById('topologySvg');
+        const viewportGroup = document.getElementById('viewportGroup');
+        const zonesLayer = document.getElementById('zonesLayer');
+        const linksLayer = document.getElementById('linksLayer');
+        const nodesLayer = document.getElementById('nodesLayer');
+        const portLabelsLayer = document.getElementById('portLabelsLayer');
+        const packetsLayer = document.getElementById('packetsLayer');
+        const dropMarkerLayer = document.getElementById('dropMarkerLayer');
+        const SVG_NS = 'http://www.w3.org/2000/svg';
+
+        function isDarkMode() { return document.documentElement.classList.contains('dark'); }
+        function getNodeById(id) { return nodes.find(n => n.id === id); }
+        function getLinkById(id) { return links.find(l => l.id === id); }
+        function isLinkUp(linkId) { const l = getLinkById(linkId); return l ? l.status === 'up' : false; }
+        function isLanPassive(vlanName) {
+            if (vlanName === 'vlan10') return vlan10OspfPassive;
+            if (vlanName === 'vlan20') return vlan20OspfPassive;
+            return true; // lo0 固定維持 Passive
+        }
+
+        // 判斷設備是否所有相鄰鏈路都已斷開 (模擬整機斷電)
+        function isNodeAllDown(nodeId) {
+            const adj = links.filter(l => l.source === nodeId || l.target === nodeId);
+            return adj.length > 0 && adj.every(l => l.status === 'down');
+        }
+
+        // =========================================================================
+        // 3. VRRP 狀態引擎 (支援 Tracking 開關與 track-mode all)
+        // =========================================================================
+        function computeVrrpState() {
+            const groups = [
+                { key: 'VLAN10', vrid: 10, vip: '10.10.10.254', members: ['R1', 'R2'] },
+                { key: 'VLAN20', vrid: 20, vip: '10.20.20.254', members: ['R4', 'R3'] }
+            ];
+
+            const state = {};
+
+            groups.forEach(grp => {
+                const eligible = [];
+
+                grp.members.forEach(rId => {
+                    const rNode = getNodeById(rId);
+                    const cfg = rNode.vrrp;
+                    const lanUp = isLinkUp(cfg.lanLinkId);
+
+                    const trackedStatus = cfg.trackVlans.map(tv => ({
+                        vlan: tv.vlan,
+                        linkId: tv.linkId,
+                        up: isLinkUp(tv.linkId)
+                    }));
+                    // EXOS track-mode all: 追蹤的兩條核心 VLAN 全部 DOWN 才觸發 Fail
+                    const allTrackedDown = trackedStatus.every(t => !t.up);
+
+                    if (!lanUp) {
+                        state[rId] = {
+                            state: 'INIT',
+                            reason: `${cfg.vlan} 鏈路中斷 (Link Down)`,
+                            vrid: cfg.vrid, vip: cfg.vip, priority: cfg.priority,
+                            trackedStatus, trackFailed: false, blackholeRisk: false, hairpinRisk: false
+                        };
+                    } else if (vrrpTrackingEnabled && allTrackedDown) {
+                        state[rId] = {
+                            state: 'FAILED',
+                            reason: `VRRP Tracking 觸發 (${trackedStatus.map(t => t.vlan).join(' & ')} 全斷)`,
+                            vrid: cfg.vrid, vip: cfg.vip, priority: cfg.priority,
+                            trackedStatus, trackFailed: true, blackholeRisk: false, hairpinRisk: false
+                        };
+                    } else {
+                        eligible.push({ rId, priority: cfg.priority, ip: rNode.lanIp, cfg, trackedStatus, allTrackedDown });
+                    }
+                });
+
+                // Priority 高者優先 (Preempt 啟用)，選出 MASTER
+                eligible.sort((a, b) => b.priority - a.priority || b.ip.localeCompare(a.ip));
+                eligible.forEach((item, idx) => {
+                    const isMaster = idx === 0;
+                    const peerNode = getNodeById(item.cfg.peer);
+                    const canHairpin = !isLanPassive(item.cfg.vlan) && peerNode && isLinkUp(peerNode.vrrp.lanLinkId);
+                    const warnBlackhole = isMaster && !vrrpTrackingEnabled && item.allTrackedDown && !canHairpin;
+                    const warnHairpin = isMaster && !vrrpTrackingEnabled && item.allTrackedDown && canHairpin;
+                    state[item.rId] = {
+                        state: isMaster ? 'MASTER' : 'BACKUP',
+                        reason: warnBlackhole
+                            ? '⚠️ 上行全斷但 Tracking 已停用 (仍維持 Master，將形成黑洞)'
+                            : (warnHairpin
+                                ? `⚠️ 上行全斷且 Tracking 停用，因 ${item.cfg.vlan} 未設 Passive，流量將經 L2 髮夾彎繞送至 ${item.cfg.peer}`
+                                : (isMaster ? `持有虛擬閘道 ${item.cfg.vip}` : `待命中 (監聽 ${item.cfg.peer} 通告)`)),
+                        vrid: item.cfg.vrid,
+                        vip: item.cfg.vip,
+                        priority: item.cfg.priority,
+                        trackedStatus: item.trackedStatus,
+                        trackFailed: false,
+                        blackholeRisk: warnBlackhole,
+                        hairpinRisk: warnHairpin
+                    };
+                });
+            });
+
+            return state;
+        }
+
+        function getActiveVrrpMaster(vlanKey) {
+            const vState = computeVrrpState();
+            const candidates = vlanKey === 'VLAN10' ? ['R1', 'R2'] : ['R4', 'R3'];
+            return candidates.find(rId => vState[rId] && vState[rId].state === 'MASTER') || null;
+        }
+
+        // =========================================================================
+        // 4. ExtremeXOS CLI 動態產生器 (隨 Tracking 與 Passive 開關同步變化)
+        // =========================================================================
+        function generateExosCli(nodeId) {
+            const node = getNodeById(nodeId);
+            if (!node) return '';
+
+            if (node.type === 'switch') {
+                const isLeft = node.id === 'L210';
+                const vlan = isLeft ? 'vlan10' : 'vlan20';
+                const vid = isLeft ? '10' : '20';
+                const taggedPorts = isLeft ? '1-2' : '3-4';
+                return `# ==========================================
+# ${node.id} (ExtremeXOS L2 Switch · ${vlan})
+# ==========================================
+configure snmp sysName ${node.id}
+
+# 1. 將接 PC 的 Port 5 移出預設 Default VLAN (避免 Untagged 衝突)
+configure vlan default delete ports 5
+
+# 2. 建立 ${vlan} (VID ${vid}) 並配置 Tagged / Untagged 連接埠
+create vlan "${vlan}" tag ${vid}
+configure vlan ${vlan} add ports ${taggedPorts} tagged
+configure vlan ${vlan} add ports 5 untagged
+
+# 3. 設定交換器管理 IP 與預設閘道 (指向 VRRP VIP)
+# ※ 注意：純二層交換器不需執行 enable ipforwarding
+configure vlan ${vlan} ipaddress ${node.mgmtIp}
+configure iproute add default ${node.gw}
+
+save configuration`;
+            }
+
+            if (node.type === 'router') {
+                const v = node.vrrp;
+                const coreLinks = links.filter(l => l.protocol === 'OSPF' && (l.source === node.id || l.target === node.id));
+                const lanLink = links.find(l => (l.protocol === 'VLAN10' || l.protocol === 'VLAN20') && (l.source === node.id || l.target === node.id));
+                const lanPortNum = (lanLink.source === node.id ? lanLink.srcPort : lanLink.dstPort).replace(/[^0-9]/g, '');
+                const lanVid = v.vlan === 'vlan10' ? '10' : '20';
+
+                const coreVlanLines = coreLinks.map(l => {
+                    const pNum = (l.source === node.id ? l.srcPort : l.dstPort).replace(/[^0-9]/g, '');
+                    const myIp = l.source === node.id ? l.srcFullIp : l.dstFullIp;
+                    const vid = l.vlan.replace('vlan', '');
+                    return `create vlan "${l.vlan}" tag ${vid}
+configure vlan ${l.vlan} add ports ${pNum} tagged
+configure vlan ${l.vlan} ipaddress ${myIp}/24
+enable ipforwarding vlan ${l.vlan}`;
+                }).join('\n\n');
+
+                const ospfCoreLines = coreLinks.map(l =>
+                    `configure ospf add vlan ${l.vlan} area 0.0.0.0`
+                ).join('\n');
+
+                const lanPassive = isLanPassive(v.vlan);
+                const ospfLanLine = lanPassive
+                    ? `configure ospf add vlan ${v.vlan} area 0.0.0.0 passive`
+                    : `configure ospf add vlan ${v.vlan} area 0.0.0.0  # [Passive 停用] 將於 ${v.vlan} 發送 Hello 並與 ${v.peer} 建立鄰居`;
+                const ospfComment = lanPassive
+                    ? `# 4. 啟用 OSPF Area 0 (lo0 與 ${v.vlan} 設為 Passive，核心預設 Broadcast)`
+                    : `# 4. 啟用 OSPF Area 0 (lo0 為 Passive；${v.vlan} 未設 Passive，將經 L2 與 ${v.peer} 建立鄰居)`;
+
+                const trackingBlock = vrrpTrackingEnabled
+                    ? `# [Tracking 已啟用] 雙核心上行全斷時自動讓出 Master (防黑洞)
+configure vrrp vlan ${v.vlan} vrid ${v.vrid} add track-vlan ${v.trackVlans[0].vlan}
+configure vrrp vlan ${v.vlan} vrid ${v.vrid} add track-vlan ${v.trackVlans[1].vlan}
+configure vrrp vlan ${v.vlan} vrid ${v.vrid} track-mode all`
+                    : `# [Tracking 目前為停用狀態 — 可點選頂部開關啟用]
+# configure vrrp vlan ${v.vlan} vrid ${v.vrid} add track-vlan ${v.trackVlans[0].vlan}
+# configure vrrp vlan ${v.vlan} vrid ${v.vrid} add track-vlan ${v.trackVlans[1].vlan}
+# configure vrrp vlan ${v.vlan} vrid ${v.vrid} track-mode all`;
+
+                return `# ==========================================
+# ${node.id} (ExtremeXOS L3 Router · OSPF + VRRP)
+# ==========================================
+configure snmp sysName ${node.id}
+
+# 1. 建立 Loopback VLAN (lo0) 並啟用 loopback-mode
+create vlan "lo0"
+enable loopback-mode vlan lo0
+configure vlan lo0 ipaddress ${node.loopback}
+enable ipforwarding vlan lo0
+
+# 2. 建立用戶端存取網段 ${v.vlan} (VID ${lanVid})
+create vlan "${v.vlan}" tag ${lanVid}
+configure vlan ${v.vlan} add ports ${lanPortNum} tagged
+configure vlan ${v.vlan} ipaddress ${node.lanIp}/24
+enable ipforwarding vlan ${v.vlan}
+
+# 3. 建立核心對接 VLAN (Tagged + L3 Forwarding)
+${coreVlanLines}
+
+${ospfComment}
+configure ospf routerid ${node.loopbackIp}
+enable ospf
+configure ospf add vlan lo0 area 0.0.0.0 passive
+${ospfLanLine}
+${ospfCoreLines}
+
+# 5. 設定 VRRP VRID ${v.vrid} (${v.defaultRole}, Priority ${v.priority}, Preempt)
+create vrrp vlan ${v.vlan} vrid ${v.vrid}
+configure vrrp vlan ${v.vlan} vrid ${v.vrid} priority ${v.priority}
+configure vrrp vlan ${v.vlan} vrid ${v.vrid} add ${v.vip}
+configure vrrp vlan ${v.vlan} vrid ${v.vrid} preempt
+${trackingBlock}
+enable vrrp vlan ${v.vlan} vrid ${v.vrid}
+enable vrrp
+
+save configuration`;
+            }
+
+            return '';
+        }
+
+        // =========================================================================
+        // 5. OSPF 動態路由表與鄰居狀態計算引擎 (ExtremeXOS 格式)
+        // =========================================================================
+        function ipToInt(cidr) {
+            const ip = cidr.split('/')[0];
+            return ip.split('.').reduce((acc, oct) => ((acc << 8) + parseInt(oct, 10)) >>> 0, 0);
+        }
+
+        // 取得所有有效的 OSPF 三層鄰居鏈路（含 Passive 停用時經由 L210 / L220 建立的 LAN 鄰居）
+        function getActiveOspfAdjacencies() {
+            const adjs = [];
+            links.filter(l => l.status === 'up' && l.protocol === 'OSPF').forEach(l => {
+                adjs.push({
+                    u: l.source, v: l.target, vlan: l.vlan, cost: l.cost || 4,
+                    uIp: l.srcFullIp, vIp: l.dstFullIp, viaSwitch: null, linkId: l.id
+                });
+            });
+            if (!vlan10OspfPassive && isLinkUp('L-L210-R1') && isLinkUp('L-L210-R2')) {
+                adjs.push({
+                    u: 'R1', v: 'R2', vlan: 'vlan10', cost: 4,
+                    uIp: '10.10.10.1', vIp: '10.10.10.2', viaSwitch: 'L210', linkId: null
+                });
+            }
+            if (!vlan20OspfPassive && isLinkUp('L-R4-L220') && isLinkUp('L-R3-L220')) {
+                adjs.push({
+                    u: 'R4', v: 'R3', vlan: 'vlan20', cost: 4,
+                    uIp: '10.20.20.4', vIp: '10.20.20.3', viaSwitch: 'L220', linkId: null
+                });
+            }
+            return adjs;
+        }
+
+        function computeOspfShortestPaths(startId) {
+            const routerIds = ['R1', 'R2', 'R3', 'R4'];
+            const allAdjs = getActiveOspfAdjacencies();
+            const dist = {};
+            const firstHops = {};
+            dist[startId] = 0;
+            firstHops[startId] = new Map();
+
+            const visited = new Set();
+            while (true) {
+                let u = null;
+                let best = Infinity;
+                routerIds.forEach(r => {
+                    if (!visited.has(r) && dist[r] !== undefined && dist[r] < best) {
+                        best = dist[r];
+                        u = r;
+                    }
+                });
+                if (!u) break;
+                visited.add(u);
+
+                const adj = allAdjs.filter(a => a.u === u || a.v === u);
+                adj.forEach(a => {
+                    const v = a.u === u ? a.v : a.u;
+                    const cost = a.cost || 4;
+                    const cand = dist[u] + cost;
+                    const nextHopIp = a.u === v ? a.uIp : a.vIp;
+                    const candHops = (u === startId)
+                        ? [{ nextRouter: v, nextHopIp, vlan: a.vlan, viaSwitch: a.viaSwitch, linkId: a.linkId }]
+                        : Array.from(firstHops[u].values());
+
+                    if (dist[v] === undefined || cand < dist[v]) {
+                        dist[v] = cand;
+                        firstHops[v] = new Map();
+                        candHops.forEach(h => firstHops[v].set(`${h.nextHopIp}|${h.vlan}`, h));
+                    } else if (cand === dist[v]) {
+                        candHops.forEach(h => firstHops[v].set(`${h.nextHopIp}|${h.vlan}`, h));
+                    }
+                });
+            }
+
+            const res = {};
+            Object.keys(dist).forEach(k => {
+                const hops = Array.from(firstHops[k].values()).sort((a, b) => (a.viaSwitch ? 1 : 0) - (b.viaSwitch ? 1 : 0));
+                res[k] = { cost: dist[k], hops };
+            });
+            return res;
+        }
+
+        function computeAllRoutingTables() {
+            const routerIds = ['R1', 'R2', 'R3', 'R4'];
+            const tables = {};
+            const neighbors = {};
+            const vrrpState = computeVrrpState();
+
+            routerIds.forEach(r => {
+                tables[r] = new Map();
+                neighbors[r] = [];
+            });
+
+            const installRoute = (rId, rt) => {
+                const ex = tables[rId].get(rt.subnet);
+                if (!ex) {
+                    tables[rId].set(rt.subnet, { ...rt, nextHops: [...rt.nextHops] });
+                    return;
+                }
+                if (rt.priority < ex.priority || (rt.priority === ex.priority && rt.cost < ex.cost)) {
+                    tables[rId].set(rt.subnet, { ...rt, nextHops: [...rt.nextHops] });
+                } else if (rt.priority === ex.priority && rt.cost === ex.cost && rt.code === ex.code) {
+                    const keys = new Set(ex.nextHops.map(h => `${h.nextHopIp}|${h.vlan}`));
+                    rt.nextHops.forEach(h => {
+                        const k = `${h.nextHopIp}|${h.vlan}`;
+                        if (!keys.has(k)) {
+                            ex.nextHops.push(h);
+                            keys.add(k);
+                        }
+                    });
+                }
+            };
+
+            // 1. Direct Routes (#d, EXOS Direct priority=10)
+            routerIds.forEach(rId => {
+                const rNode = getNodeById(rId);
+                if (!isNodeAllDown(rId)) {
+                    installRoute(rId, {
+                        code: '#d', protoGroup: 'd', subnet: rNode.loopback,
+                        priority: 10, cost: 1,
+                        nextHops: [{ nextRouter: rId, nextHopIp: rNode.loopbackIp, vlan: 'lo0' }],
+                        note: '本機 Loopback (Passive)'
+                    });
+                }
+
+                links.filter(l => l.status === 'up' && (l.source === rId || l.target === rId)).forEach(l => {
+                    const myIp = l.source === rId ? l.srcFullIp : l.dstFullIp;
+                    const peerId = l.source === rId ? l.target : l.source;
+
+                    installRoute(rId, {
+                        code: '#d', protoGroup: 'd', subnet: l.subnet,
+                        priority: 10, cost: 1,
+                        nextHops: [{ nextRouter: peerId, nextHopIp: myIp, vlan: l.vlan }],
+                        note: l.protocol === 'OSPF'
+                            ? `直連核心 (${peerId} · OSPF)`
+                            : (isLanPassive(l.vlan) ? `直連 LAN (${l.vlan} Passive)` : `直連 LAN (${l.vlan} OSPF Active)`)
+                    });
+                });
+            });
+
+            // 1.5 建立所有 Broadcast OSPF 鄰居 (含核心專線與停用 Passive 時的 LAN 鄰居)
+            getActiveOspfAdjacencies().forEach(a => {
+                [[a.u, a.v, a.vIp], [a.v, a.u, a.uIp]].forEach(([myId, peerId, peerIp]) => {
+                    const myRid = getNodeById(myId).loopbackIp;
+                    const peerRid = getNodeById(peerId).loopbackIp;
+                    const peerRole = ipToInt(peerRid + '/32') > ipToInt(myRid + '/32') ? 'DR' : 'BDR';
+                    neighbors[myId].push({
+                        neighborId: peerRid,
+                        peerName: peerId,
+                        pri: 1,
+                        state: `FULL / ${peerRole}`,
+                        peerIp: peerIp,
+                        vlan: a.viaSwitch ? `${a.vlan} (via ${a.viaSwitch})` : a.vlan
+                    });
+                });
+            });
+
+            // 2. OSPF Intra-Area Routes (#o, EXOS OSPF Intra priority=22)
+            const ospfOriginated = {};
+            routerIds.forEach(rId => {
+                const rNode = getNodeById(rId);
+                const list = [];
+                if (!isNodeAllDown(rId)) {
+                    list.push({ subnet: rNode.loopback, extraCost: 1, note: `OSPF (${rId} lo0)` });
+                }
+                links.filter(l => l.status === 'up' && (l.source === rId || l.target === rId)).forEach(l => {
+                    list.push({
+                        subnet: l.subnet,
+                        extraCost: 4,
+                        note: l.protocol === 'OSPF' ? `OSPF (${l.vlan}: ${l.source}-${l.target})` : `OSPF (${l.vlan} 存取網段)`
+                    });
+                });
+                ospfOriginated[rId] = list;
+            });
+
+            routerIds.forEach(u => {
+                const sp = computeOspfShortestPaths(u);
+                routerIds.forEach(v => {
+                    if (u === v || !sp[v]) return;
+                    ospfOriginated[v].forEach(item => {
+                        installRoute(u, {
+                            code: '#o', protoGroup: 'o',
+                            subnet: item.subnet,
+                            priority: 22,
+                            cost: sp[v].cost + item.extraCost,
+                            nextHops: sp[v].hops,
+                            note: item.note
+                        });
+                    });
+                });
+            });
+
+            // 3. 整理輸出 (EXOS show iproute / show vrrp / show ospf neighbor)
+            const result = {};
+            routerIds.forEach(rId => {
+                const rNode = getNodeById(rId);
+                const entries = Array.from(tables[rId].values()).sort((a, b) => ipToInt(a.subnet) - ipToInt(b.subnet));
+
+                const iprouteLines = [
+                    `* ${rId}.1 # show iproute`,
+                    `Ori  Destination        Gateway         Mtr  Flags         VLAN`,
+                    `-------------------------------------------------------------------`
+                ];
+                entries.forEach(e => {
+                    e.nextHops.forEach((h, idx) => {
+                        const ori = idx === 0 ? e.code.padEnd(4, ' ') : '    ';
+                        const dst = idx === 0 ? e.subnet.padEnd(18, ' ') : ''.padEnd(18, ' ');
+                        const gw = h.nextHopIp.padEnd(15, ' ');
+                        const mtr = String(e.cost).padEnd(4, ' ');
+                        const flags = (e.code === '#d' ? 'U------um--f-' : 'UG-D---um--f-').padEnd(13, ' ');
+                        iprouteLines.push(`${ori} ${dst} ${gw} ${mtr} ${flags} ${h.vlan}`);
+                    });
+                });
+
+                const vs = vrrpState[rId];
+                const shortState = vs.state === 'MASTER' ? 'MSTR' : (vs.state === 'BACKUP' ? 'BKUP' : (vs.state === 'FAILED' ? 'FAIL' : 'INIT'));
+                const vrrpLines = [
+                    `* ${rId}.2 # show vrrp`,
+                    `VLAN Name     VRID  Pri  State  Preempt  Virtual IP`,
+                    `---------------------------------------------------------`,
+                    `${rNode.vrrp.vlan.padEnd(13, ' ')} ${String(vs.vrid).padEnd(5, ' ')} ${String(vs.priority).padEnd(4, ' ')} ${shortState.padEnd(6, ' ')} Yes      ${vs.vip}`,
+                    ``,
+                    `Tracking Mode : ${vrrpTrackingEnabled ? 'ALL (Enabled)' : 'Disabled'}`,
+                    ...vs.trackedStatus.map(t => `  Track VLAN  : ${t.vlan.padEnd(8, ' ')} [${t.up ? 'UP' : 'DOWN'}]`),
+                    `Status Note   : ${vs.reason}`
+                ];
+
+                const nbList = neighbors[rId];
+                const ospfLines = [
+                    `* ${rId}.3 # show ospf neighbor`,
+                    `Neighbor ID     Pri  State          Address         VLAN`,
+                    `---------------------------------------------------------------`
+                ];
+                if (nbList.length === 0) {
+                    ospfLines.push(`(目前無任何 OSPF 鄰居處於 FULL 狀態)`);
+                } else {
+                    nbList.forEach(nb => {
+                        ospfLines.push(`${nb.neighborId.padEnd(15, ' ')} ${String(nb.pri).padEnd(4, ' ')} ${nb.state.padEnd(14, ' ')} ${nb.peerIp.padEnd(15, ' ')} ${nb.vlan}`);
+                    });
+                }
+
+                result[rId] = {
+                    entries,
+                    vrrp: vs,
+                    neighbors: nbList,
+                    iprouteCli: iprouteLines.join('\n'),
+                    vrrpCli: vrrpLines.join('\n'),
+                    ospfCli: ospfLines.join('\n')
+                };
+            });
+
+            // 4. L210 / L220 管理路由表
+            ['L210', 'L220'].forEach(swId => {
+                const sw = getNodeById(swId);
+                const anyUp = links.some(l => l.status === 'up' && (l.source === swId || l.target === swId));
+                const entries = anyUp ? [
+                    {
+                        code: '#s', protoGroup: 's', subnet: '0.0.0.0/0', priority: 1100, cost: 1,
+                        nextHops: [{ nextRouter: 'VRRP VIP', nextHopIp: sw.gw, vlan: sw.vlan }],
+                        note: `管理預設閘道 (VRRP VIP)`
+                    },
+                    {
+                        code: '#d', protoGroup: 'd', subnet: sw.subnet, priority: 10, cost: 1,
+                        nextHops: [{ nextRouter: swId, nextHopIp: sw.mgmtIpOnly, vlan: sw.vlan }],
+                        note: '本機管理網段 (L2 不開路由轉發)'
+                    }
+                ] : [];
+                const iprouteCli = anyUp
+                    ? `* ${swId}.1 # show iproute\nOri  Destination        Gateway         Mtr  Flags         VLAN\n-------------------------------------------------------------------\n#s   0.0.0.0/0          ${sw.gw.padEnd(15, ' ')} 1    UG-S---um--f- ${sw.vlan}\n#d   ${sw.subnet.padEnd(18, ' ')} ${sw.mgmtIpOnly.padEnd(15, ' ')} 1    U------um--f- ${sw.vlan}`
+                    : `* ${swId}.1 # show iproute\n(所有介面中斷，無有效管理路由)`;
+                result[swId] = { entries, iprouteCli, vrrpCli: `${swId} 為二層交換器，未啟用 VRRP`, ospfCli: `${swId} 為二層交換器，未啟用 OSPF` };
+            });
+
+            // 5. PC1 / PC2 主機路由表
+            ['PC1', 'PC2'].forEach(pcId => {
+                const pc = getNodeById(pcId);
+                const link = links.find(l => l.source === pcId || l.target === pcId);
+                const up = link && link.status === 'up';
+                const entries = up ? [
+                    {
+                        code: 'S*', protoGroup: 's', subnet: '0.0.0.0/0', priority: 1, cost: 10,
+                        nextHops: [{ nextRouter: 'VRRP VIP', nextHopIp: pc.gw, vlan: 'eth0' }],
+                        note: `預設閘道 (${pc.vlan} VRRP VIP)`
+                    },
+                    {
+                        code: 'C', protoGroup: 'd', subnet: pc.subnet, priority: 0, cost: 0,
+                        nextHops: [{ nextRouter: pcId, nextHopIp: 'On-link', vlan: 'eth0' }],
+                        note: '本機區網直連'
+                    }
+                ] : [];
+                const iprouteCli = up
+                    ? `${pcId}> ip route\ndefault via ${pc.gw} dev eth0 metric 10\n${pc.subnet} dev eth0 proto kernel scope link src ${pc.ipOnly}`
+                    : `${pcId}> ip route\n(eth0 link down — 無有效路由)`;
+                result[pcId] = { entries, iprouteCli, vrrpCli: '', ospfCli: '' };
+            });
+
+            return result;
+        }
+
+        // =========================================================================
+        // 6. SVG 拓撲圖渲染引擎 (防重疊 Port/IP 標籤 + 獨立置頂圖層 + 丟包標記)
+        // =========================================================================
+        function renderTopology() {
+            const vrrpState = computeVrrpState();
+            renderZones(vrrpState);
+            renderLinks();
+            renderNodes(vrrpState);
+            renderDropMarker();
+            updateDownLinksBanner();
+            updateTrackingButtonUI();
+            updatePassiveButtonsUI();
+        }
+
+        function renderDropMarker() {
+            dropMarkerLayer.innerHTML = '';
+            if (!activeDropMarker) return;
+            const node = getNodeById(activeDropMarker.nodeId);
+            if (!node) return;
+
+            const dark = isDarkMode();
+            const g = document.createElementNS(SVG_NS, 'g');
+            g.setAttribute('transform', `translate(${node.x}, ${node.y})`);
+            g.style.pointerEvents = 'none';
+
+            const pulseR = node.type === 'router' ? 43 : 38;
+            const ring = document.createElementNS(SVG_NS, 'circle');
+            ring.setAttribute('r', pulseR);
+            ring.setAttribute('fill', 'rgba(239, 68, 68, 0.14)');
+            ring.setAttribute('stroke', '#ef4444');
+            ring.setAttribute('stroke-width', '3');
+            ring.classList.add('drop-pulse-ring');
+            g.appendChild(ring);
+
+            const txt = activeDropMarker.label || `✕ 封包丟棄 (${node.label})`;
+            const bw = txt.length * 7.2 + 18;
+            const by = (node.type === 'router' && node.loBadgePos === 'top') ? -80 : -62;
+
+            const rect = document.createElementNS(SVG_NS, 'rect');
+            rect.setAttribute('x', -bw / 2);
+            rect.setAttribute('y', by - 11);
+            rect.setAttribute('width', bw);
+            rect.setAttribute('height', '22');
+            rect.setAttribute('rx', '6');
+            rect.setAttribute('fill', '#dc2626');
+            rect.setAttribute('stroke', dark ? '#fca5a5' : '#ffffff');
+            rect.setAttribute('stroke-width', '1.4');
+            rect.setAttribute('filter', 'url(#glow-rose)');
+            g.appendChild(rect);
+
+            const t = document.createElementNS(SVG_NS, 'text');
+            t.setAttribute('x', '0');
+            t.setAttribute('y', by + 4);
+            t.setAttribute('text-anchor', 'middle');
+            t.setAttribute('fill', '#ffffff');
+            t.setAttribute('font-size', '10.5');
+            t.setAttribute('font-weight', '700');
+            t.setAttribute('font-family', 'Inter, Noto Sans TC, sans-serif');
+            t.textContent = txt;
+            g.appendChild(t);
+
+            dropMarkerLayer.appendChild(g);
+        }
+
+        function renderZones(vrrpState) {
+            zonesLayer.innerHTML = '';
+            if (!showDomainZones) return;
+            const dark = isDarkMode();
+
+            const leftMaster = getActiveVrrpMaster('VLAN10');
+            const rightMaster = getActiveVrrpMaster('VLAN20');
+
+            const zones = [
+                {
+                    key: 'VLAN10',
+                    title: `VLAN 10 · VRRP VRID 10 (VIP .254 → ${leftMaster || '無可用 Master'})`,
+                    nodeIds: ['PC1', 'L210', 'R1', 'R2'],
+                    padX: 68, padY: 86,
+                    fill: dark ? 'rgba(14, 165, 233, 0.06)' : 'rgba(14, 165, 233, 0.05)',
+                    stroke: dark ? 'rgba(14, 165, 233, 0.30)' : 'rgba(14, 165, 233, 0.35)',
+                    textColor: dark ? '#38bdf8' : '#0284c7',
+                    align: 'left'
+                },
+                {
+                    key: 'OSPF',
+                    title: 'OSPF Area 0.0.0.0 核心路由區 (10.10.xx.0/24 · Broadcast)',
+                    nodeIds: ['R1', 'R2', 'R4', 'R3'],
+                    padX: 74, padY: 86,
+                    fill: dark ? 'rgba(16, 185, 129, 0.06)' : 'rgba(16, 185, 129, 0.05)',
+                    stroke: dark ? 'rgba(16, 185, 129, 0.30)' : 'rgba(16, 185, 129, 0.38)',
+                    textColor: dark ? '#34d399' : '#059669',
+                    align: 'center'
+                },
+                {
+                    key: 'VLAN20',
+                    title: `VLAN 20 · VRRP VRID 20 (VIP .254 → ${rightMaster || '無可用 Master'})`,
+                    nodeIds: ['R4', 'R3', 'L220', 'PC2'],
+                    padX: 68, padY: 86,
+                    fill: dark ? 'rgba(139, 92, 246, 0.06)' : 'rgba(139, 92, 246, 0.05)',
+                    stroke: dark ? 'rgba(139, 92, 246, 0.30)' : 'rgba(139, 92, 246, 0.35)',
+                    textColor: dark ? '#a78bfa' : '#7c3aed',
+                    align: 'right'
+                }
+            ];
+
+            zones.forEach(z => {
+                if (activeFilter !== 'ALL' && activeFilter !== z.key) return;
+                const pts = z.nodeIds.map(id => getNodeById(id));
+                const minX = Math.min(...pts.map(p => p.x)) - z.padX;
+                const maxX = Math.max(...pts.map(p => p.x)) + z.padX;
+                const minY = Math.min(...pts.map(p => p.y)) - z.padY;
+                const maxY = Math.max(...pts.map(p => p.y)) + z.padY;
+
+                const g = document.createElementNS(SVG_NS, 'g');
+                const rect = document.createElementNS(SVG_NS, 'rect');
+                rect.setAttribute('x', minX);
+                rect.setAttribute('y', minY);
+                rect.setAttribute('width', maxX - minX);
+                rect.setAttribute('height', maxY - minY);
+                rect.setAttribute('rx', '20');
+                rect.setAttribute('fill', z.fill);
+                rect.setAttribute('stroke', z.stroke);
+                rect.setAttribute('stroke-width', '1.5');
+                rect.setAttribute('stroke-dasharray', '6 4');
+                g.appendChild(rect);
+
+                const txt = document.createElementNS(SVG_NS, 'text');
+                let tx = minX + 16, anchor = 'start';
+                if (z.align === 'center') { tx = (minX + maxX) / 2; anchor = 'middle'; }
+                else if (z.align === 'right') { tx = maxX - 16; anchor = 'end'; }
+                txt.setAttribute('x', tx);
+                txt.setAttribute('y', minY + 20);
+                txt.setAttribute('text-anchor', anchor);
+                txt.setAttribute('fill', z.textColor);
+                txt.setAttribute('font-size', '10.5');
+                txt.setAttribute('font-weight', '700');
+                txt.textContent = z.title;
+                g.appendChild(txt);
+
+                zonesLayer.appendChild(g);
+            });
+        }
+
+        // 計算線段離開節點邊界的距離 (含選取光環，確保標籤絕不壓進圓框/方框)
+        function getNodeBoundaryDist(node, ux, uy) {
+            if (node.type === 'router') return 42;
+            if (node.type === 'switch') {
+                const halfW = 44, halfH = 30;
+                const tx = Math.abs(ux) > 0.001 ? halfW / Math.abs(ux) : 9999;
+                const ty = Math.abs(uy) > 0.001 ? halfH / Math.abs(uy) : 9999;
+                return Math.min(tx, ty);
+            }
+            return 34;
+        }
+
+        function renderLinks() {
+            linksLayer.innerHTML = '';
+            portLabelsLayer.innerHTML = '';
+            const dark = isDarkMode();
+
+            const fwdLinks = activeSimResult ? activeSimResult.fwdLinks : [];
+            const revLinks = activeSimResult ? activeSimResult.revLinks : [];
+
+            links.forEach(link => {
+                const src = getNodeById(link.source);
+                const dst = getNodeById(link.target);
+                if (!src || !dst) return;
+
+                const isDown = link.status === 'down';
+                const isSelected = selectedItem && selectedItem.type === 'link' && selectedItem.id === link.id;
+                const onFwd = fwdLinks.includes(link.id);
+                const onRev = revLinks.includes(link.id);
+                const isFilteredOut = activeFilter !== 'ALL' && link.protocol !== activeFilter;
+
+                const g = document.createElementNS(SVG_NS, 'g');
+                g.style.opacity = isFilteredOut ? '0.15' : '1';
+
+                let strokeColor = isDown ? '#ef4444' : PROTOCOL_STYLES[link.protocol].stroke;
+
+                if (isSelected || onFwd || onRev) {
+                    const glow = document.createElementNS(SVG_NS, 'line');
+                    glow.setAttribute('x1', src.x); glow.setAttribute('y1', src.y);
+                    glow.setAttribute('x2', dst.x); glow.setAttribute('y2', dst.y);
+                    glow.setAttribute('stroke', isDown ? '#ef4444' : (onFwd ? '#38bdf8' : (onRev ? '#f59e0b' : strokeColor)));
+                    glow.setAttribute('stroke-width', '9.5');
+                    glow.setAttribute('stroke-opacity', '0.32');
+                    glow.setAttribute('stroke-linecap', 'round');
+                    g.appendChild(glow);
+                }
+
+                const line = document.createElementNS(SVG_NS, 'line');
+                line.setAttribute('x1', src.x); line.setAttribute('y1', src.y);
+                line.setAttribute('x2', dst.x); line.setAttribute('y2', dst.y);
+                line.setAttribute('stroke', strokeColor);
+                line.setAttribute('stroke-width', link.isL2Access ? '2.6' : '3.4');
+                line.setAttribute('stroke-linecap', 'round');
+                line.classList.add('net-link');
+
+                if (isDown) {
+                    line.setAttribute('stroke-dasharray', '6 6');
+                } else if (onFwd) {
+                    line.classList.add('path-highlight-fwd');
+                    line.setAttribute('stroke-width', '4.2');
+                } else if (onRev) {
+                    line.classList.add('path-highlight-rev');
+                    line.setAttribute('stroke-width', '4.2');
+                }
+                g.appendChild(line);
+
+                const hit = document.createElementNS(SVG_NS, 'line');
+                hit.setAttribute('x1', src.x); hit.setAttribute('y1', src.y);
+                hit.setAttribute('x2', dst.x); hit.setAttribute('y2', dst.y);
+                hit.classList.add('net-link-hit');
+                hit.addEventListener('click', (e) => { e.stopPropagation(); selectLink(link.id); });
+                g.appendChild(hit);
+
+                // 兩端 Port 號 + IP 尾碼標籤 (獨立置頂圖層 + 動態安全距離 + 內側/分向防重疊)
+                if (showIpLabels) {
+                    const dx = dst.x - src.x;
+                    const dy = dst.y - src.y;
+                    const dist = Math.hypot(dx, dy) || 1;
+                    const ux = dx / dist;
+                    const uy = dy / dist;
+
+                    const isVertical = Math.abs(dx) < 25;
+                    const isHorizontal = Math.abs(dy) < 25;
+
+                    let shiftX = 0, shiftY = 0;
+                    if (isVertical) {
+                        // 核心垂直線 (vlan12 / vlan34) 統一偏往 OSPF 中央空白區
+                        const centerX = (getNodeById('R1').x + getNodeById('R4').x) / 2;
+                        const inwardDir = src.x < centerX ? 1 : -1;
+                        shiftX = inwardDir * 36;
+                    } else if (isHorizontal) {
+                        // 水平線統一向上偏移
+                        shiftY = -16;
+                    } else {
+                        // 斜線上下分向朝外偏移，遠離 L210/L220 方框與 R2/R3 VRRP 徽章
+                        let nx = -uy, ny = ux;
+                        const midYVal = (src.y + dst.y) / 2;
+                        const centerY = (getNodeById('L210').y + getNodeById('L220').y) / 2;
+                        const wantUp = midYVal < centerY;
+                        if (wantUp && ny > 0) { nx = -nx; ny = -ny; }
+                        if (!wantUp && ny < 0) { nx = -nx; ny = -ny; }
+                        shiftX = nx * 18;
+                        shiftY = ny * 18;
+                    }
+
+                    const drawPortTag = (anchorNode, dirX, dirY, portTxt, ipSuffix) => {
+                        if (!portTxt || portTxt === 'NIC') return;
+                        const label = ipSuffix ? `${portTxt} ${ipSuffix}` : portTxt;
+                        const tw = label.length * 6.0 + 10;
+                        const th = 16;
+
+                        const nodeEdge = getNodeBoundaryDist(anchorNode, dirX, dirY);
+                        const labelProjHalf = (tw / 2) * Math.abs(dirX) + (th / 2) * Math.abs(dirY);
+                        const safeDist = Math.min(dist * 0.36, nodeEdge + labelProjHalf + 12);
+
+                        const cx = anchorNode.x + dirX * safeDist + shiftX;
+                        const cy = anchorNode.y + dirY * safeDist + shiftY;
+
+                        const pill = document.createElementNS(SVG_NS, 'g');
+                        pill.style.opacity = isFilteredOut ? '0.15' : '1';
+                        pill.style.pointerEvents = 'none';
+
+                        const bg = document.createElementNS(SVG_NS, 'rect');
+                        bg.setAttribute('x', cx - tw / 2);
+                        bg.setAttribute('y', cy - th / 2);
+                        bg.setAttribute('width', tw);
+                        bg.setAttribute('height', th);
+                        bg.setAttribute('rx', '4');
+                        bg.setAttribute('fill', dark ? 'rgba(15, 23, 42, 0.96)' : 'rgba(255, 255, 255, 0.98)');
+                        bg.setAttribute('stroke', isDown ? '#ef4444' : strokeColor);
+                        bg.setAttribute('stroke-width', '1.1');
+                        pill.appendChild(bg);
+
+                        const t = document.createElementNS(SVG_NS, 'text');
+                        t.setAttribute('x', cx);
+                        t.setAttribute('y', cy + 3.2);
+                        t.setAttribute('text-anchor', 'middle');
+                        t.setAttribute('fill', dark ? '#e2e8f0' : '#0f172a');
+                        t.setAttribute('font-size', '9.2');
+                        t.setAttribute('font-weight', '700');
+                        t.setAttribute('font-family', 'JetBrains Mono, monospace');
+                        t.textContent = label;
+                        pill.appendChild(t);
+                        portLabelsLayer.appendChild(pill);
+                    };
+
+                    drawPortTag(src, ux, uy, link.srcPort, link.srcIp);
+                    drawPortTag(dst, -ux, -uy, link.dstPort, link.dstIp);
+                }
+
+                // 中點標籤 (VLAN + 網段 或 紅色斷線膠囊)
+                const midX = (src.x + dst.x) / 2;
+                const midY = (src.y + dst.y) / 2;
+
+                if (isDown) {
+                    const dg = document.createElementNS(SVG_NS, 'g');
+                    dg.style.cursor = 'pointer';
+                    dg.addEventListener('click', (e) => { e.stopPropagation(); selectLink(link.id); });
+                    const rect = document.createElementNS(SVG_NS, 'rect');
+                    rect.setAttribute('x', midX - 34); rect.setAttribute('y', midY - 11);
+                    rect.setAttribute('width', '68'); rect.setAttribute('height', '22');
+                    rect.setAttribute('rx', '6'); rect.setAttribute('fill', '#ef4444');
+                    dg.appendChild(rect);
+                    const t = document.createElementNS(SVG_NS, 'text');
+                    t.setAttribute('x', midX); t.setAttribute('y', midY + 4);
+                    t.setAttribute('text-anchor', 'middle'); t.setAttribute('fill', '#ffffff');
+                    t.setAttribute('font-size', '10.5'); t.setAttribute('font-weight', '700');
+                    t.textContent = '✕ 斷線';
+                    dg.appendChild(t);
+                    g.appendChild(dg);
+                } else if (!link.isL2Access) {
+                    const st = PROTOCOL_STYLES[link.protocol];
+                    const lg = document.createElementNS(SVG_NS, 'g');
+                    lg.style.cursor = 'pointer';
+                    lg.addEventListener('click', (e) => { e.stopPropagation(); selectLink(link.id); });
+
+                    const shortLbl = link.protocol === 'OSPF' ? `${link.vlan} (OSPF)` : link.vlan;
+                    const bw = shortLbl.length * 6.5 + 16;
+                    const py = (showIpLabels && link.protocol === 'OSPF') ? midY - 8 : midY;
+
+                    const rect = document.createElementNS(SVG_NS, 'rect');
+                    rect.setAttribute('x', midX - bw / 2); rect.setAttribute('y', py - 10);
+                    rect.setAttribute('width', bw); rect.setAttribute('height', '20');
+                    rect.setAttribute('rx', '6');
+                    rect.setAttribute('fill', dark ? st.badgeBgDark : st.badgeBgLight);
+                    rect.setAttribute('stroke', st.stroke); rect.setAttribute('stroke-width', '1.2');
+                    lg.appendChild(rect);
+
+                    const txt = document.createElementNS(SVG_NS, 'text');
+                    txt.setAttribute('x', midX); txt.setAttribute('y', py + 3.6);
+                    txt.setAttribute('text-anchor', 'middle');
+                    txt.setAttribute('fill', dark ? st.badgeTextDark : st.badgeTextLight);
+                    txt.setAttribute('font-size', '10'); txt.setAttribute('font-weight', '700');
+                    txt.setAttribute('font-family', 'JetBrains Mono, monospace');
+                    txt.textContent = shortLbl;
+                    lg.appendChild(txt);
+
+                    if (showIpLabels && link.protocol === 'OSPF') {
+                        const sw = link.subnet.length * 6.0 + 12;
+                        const sbg = document.createElementNS(SVG_NS, 'rect');
+                        sbg.setAttribute('x', midX - sw / 2); sbg.setAttribute('y', midY + 4);
+                        sbg.setAttribute('width', sw); sbg.setAttribute('height', '16');
+                        sbg.setAttribute('rx', '4');
+                        sbg.setAttribute('fill', dark ? 'rgba(15, 23, 42, 0.92)' : 'rgba(248, 250, 252, 0.96)');
+                        sbg.setAttribute('stroke', dark ? 'rgba(148,163,184,0.25)' : 'rgba(100,116,139,0.3)');
+                        sbg.setAttribute('stroke-width', '0.9');
+                        lg.appendChild(sbg);
+
+                        const stxt = document.createElementNS(SVG_NS, 'text');
+                        stxt.setAttribute('x', midX); stxt.setAttribute('y', midY + 15);
+                        stxt.setAttribute('text-anchor', 'middle');
+                        stxt.setAttribute('fill', dark ? '#cbd5e1' : '#334155');
+                        stxt.setAttribute('font-size', '9.2'); stxt.setAttribute('font-weight', '600');
+                        stxt.setAttribute('font-family', 'JetBrains Mono, monospace');
+                        stxt.textContent = link.subnet;
+                        lg.appendChild(stxt);
+                    }
+
+                    g.appendChild(lg);
+                }
+
+                linksLayer.appendChild(g);
+            });
+        }
+
+        function renderNodes(vrrpState) {
+            nodesLayer.innerHTML = '';
+            const dark = isDarkMode();
+
+            const simNodes = activeSimResult ? new Set([...activeSimResult.fwdNodes, ...activeSimResult.revNodes]) : new Set();
+
+            nodes.forEach(node => {
+                const isSelected = selectedItem && selectedItem.type === 'node' && selectedItem.id === node.id;
+                const isOnSim = simNodes.has(node.id);
+                const isFilteredOut = activeFilter !== 'ALL' && !node.protocols.includes(activeFilter);
+                const allDown = isNodeAllDown(node.id);
+
+                const g = document.createElementNS(SVG_NS, 'g');
+                g.setAttribute('transform', `translate(${node.x}, ${node.y})`);
+                g.classList.add('net-node');
+                g.style.opacity = isFilteredOut ? '0.2' : '1';
+                g.addEventListener('pointerdown', (e) => onNodePointerDown(e, node));
+
+                if (node.type === 'router') {
+                    const radius = 32;
+                    const vs = vrrpState[node.id];
+                    const isLeft = node.vrrp.vlan === 'vlan10';
+                    let ringColor = allDown ? '#ef4444' : '#10b981';
+                    let filterId = allDown ? 'url(#glow-rose)' : 'url(#glow-emerald)';
+
+                    if (isSelected || isOnSim) {
+                        const halo = document.createElementNS(SVG_NS, 'circle');
+                        halo.setAttribute('r', radius + 7);
+                        halo.setAttribute('fill', 'none');
+                        halo.setAttribute('stroke', isOnSim ? '#38bdf8' : ringColor);
+                        halo.setAttribute('stroke-width', '3');
+                        if (isSelected) halo.classList.add('node-selected-ring');
+                        g.appendChild(halo);
+                    }
+
+                    const circle = document.createElementNS(SVG_NS, 'circle');
+                    circle.setAttribute('r', radius);
+                    circle.setAttribute('fill', dark ? '#0f172a' : '#ffffff');
+                    circle.setAttribute('stroke', ringColor);
+                    circle.setAttribute('stroke-width', '3');
+                    circle.setAttribute('filter', filterId);
+                    g.appendChild(circle);
+
+                    if (!allDown) {
+                        const lanColor = isLeft ? '#0ea5e9' : '#8b5cf6';
+                        const leftArc = document.createElementNS(SVG_NS, 'path');
+                        leftArc.setAttribute('d', `M 0 -${radius} A ${radius} ${radius} 0 0 0 0 ${radius}`);
+                        leftArc.setAttribute('fill', 'none');
+                        leftArc.setAttribute('stroke', isLeft ? lanColor : '#10b981');
+                        leftArc.setAttribute('stroke-width', '3.5');
+                        g.appendChild(leftArc);
+
+                        const rightArc = document.createElementNS(SVG_NS, 'path');
+                        rightArc.setAttribute('d', `M 0 -${radius} A ${radius} ${radius} 0 0 1 0 ${radius}`);
+                        rightArc.setAttribute('fill', 'none');
+                        rightArc.setAttribute('stroke', isLeft ? '#10b981' : lanColor);
+                        rightArc.setAttribute('stroke-width', '3.5');
+                        g.appendChild(rightArc);
+                    }
+
+                    const txt = document.createElementNS(SVG_NS, 'text');
+                    txt.setAttribute('x', '0'); txt.setAttribute('y', '4');
+                    txt.setAttribute('text-anchor', 'middle');
+                    txt.setAttribute('fill', allDown ? '#ef4444' : (dark ? '#f8fafc' : '#0f172a'));
+                    txt.setAttribute('font-size', '16'); txt.setAttribute('font-weight', '700');
+                    txt.textContent = node.label;
+                    g.appendChild(txt);
+
+                    // VRRP 狀態徽章
+                    if (vs) {
+                        let bg = '#64748b', fg = '#ffffff', lbl = vs.state;
+                        if (vs.state === 'MASTER') {
+                            bg = (vs.blackholeRisk || vs.hairpinRisk) ? '#f59e0b' : '#10b981';
+                            lbl = (vs.blackholeRisk || vs.hairpinRisk) ? 'MASTER ⚠' : 'MASTER';
+                        } else if (vs.state === 'FAILED') {
+                            bg = '#ef4444'; lbl = 'FAILED';
+                        } else if (vs.state === 'INIT') {
+                            bg = '#475569'; lbl = 'INIT';
+                        }
+
+                        const bw = lbl.length * 6.5 + 14;
+                        const by = node.loBadgePos === 'top' ? radius - 5 : -radius - 11;
+                        const tagRect = document.createElementNS(SVG_NS, 'rect');
+                        tagRect.setAttribute('x', -bw / 2); tagRect.setAttribute('y', by);
+                        tagRect.setAttribute('width', bw); tagRect.setAttribute('height', '16');
+                        tagRect.setAttribute('rx', '5'); tagRect.setAttribute('fill', bg);
+                        g.appendChild(tagRect);
+
+                        const tagTxt = document.createElementNS(SVG_NS, 'text');
+                        tagTxt.setAttribute('x', '0'); tagTxt.setAttribute('y', by + 11.2);
+                        tagTxt.setAttribute('text-anchor', 'middle');
+                        tagTxt.setAttribute('fill', fg);
+                        tagTxt.setAttribute('font-size', '8.8'); tagTxt.setAttribute('font-weight', '700');
+                        tagTxt.setAttribute('font-family', 'JetBrains Mono, monospace');
+                        tagTxt.textContent = lbl;
+                        g.appendChild(tagTxt);
+                    }
+
+                    // Loopback0 徽章
+                    if (showIpLabels) {
+                        const loTxt = `lo0: ${node.loopback}`;
+                        const lw = 114, ly = node.loBadgePos === 'top' ? -52 : 52;
+                        const lr = document.createElementNS(SVG_NS, 'rect');
+                        lr.setAttribute('x', -lw / 2); lr.setAttribute('y', ly - 9);
+                        lr.setAttribute('width', lw); lr.setAttribute('height', '18');
+                        lr.setAttribute('rx', '6');
+                        lr.setAttribute('fill', dark ? 'rgba(8, 47, 73, 0.94)' : 'rgba(224, 242, 254, 0.98)');
+                        lr.setAttribute('stroke', dark ? '#0284c7' : '#38bdf8');
+                        lr.setAttribute('stroke-width', '1.1');
+                        g.appendChild(lr);
+
+                        const lt = document.createElementNS(SVG_NS, 'text');
+                        lt.setAttribute('x', '0'); lt.setAttribute('y', ly + 3.5);
+                        lt.setAttribute('text-anchor', 'middle');
+                        lt.setAttribute('fill', dark ? '#7dd3fc' : '#0369a1');
+                        lt.setAttribute('font-size', '9.8'); lt.setAttribute('font-weight', '700');
+                        lt.setAttribute('font-family', 'JetBrains Mono, monospace');
+                        lt.textContent = loTxt;
+                        g.appendChild(lt);
+                    }
+
+                } else if (node.type === 'switch') {
+                    const swColor = node.id === 'L210' ? '#0ea5e9' : '#8b5cf6';
+                    const strokeCol = allDown ? '#ef4444' : (isOnSim ? '#38bdf8' : swColor);
+
+                    if (isSelected || isOnSim) {
+                        const halo = document.createElementNS(SVG_NS, 'rect');
+                        halo.setAttribute('x', '-41'); halo.setAttribute('y', '-29');
+                        halo.setAttribute('width', '82'); halo.setAttribute('height', '58');
+                        halo.setAttribute('rx', '12'); halo.setAttribute('fill', 'none');
+                        halo.setAttribute('stroke', isOnSim ? '#38bdf8' : swColor);
+                        halo.setAttribute('stroke-width', '2.8');
+                        if (isSelected) halo.classList.add('node-selected-ring');
+                        g.appendChild(halo);
+                    }
+
+                    const box = document.createElementNS(SVG_NS, 'rect');
+                    box.setAttribute('x', '-34'); box.setAttribute('y', '-22');
+                    box.setAttribute('width', '68'); box.setAttribute('height', '44');
+                    box.setAttribute('rx', '8');
+                    box.setAttribute('fill', dark ? '#0f172a' : '#ffffff');
+                    box.setAttribute('stroke', strokeCol); box.setAttribute('stroke-width', '2.6');
+                    box.setAttribute('filter', node.id === 'L210' ? 'url(#glow-sky)' : 'url(#glow-violet)');
+                    g.appendChild(box);
+
+                    const arrows = document.createElementNS(SVG_NS, 'path');
+                    arrows.setAttribute('d', 'M -18 -11 L 18 -11 M -18 11 L 18 11');
+                    arrows.setAttribute('stroke', dark ? 'rgba(148,163,184,0.22)' : 'rgba(100,116,139,0.22)');
+                    arrows.setAttribute('stroke-width', '1.6'); arrows.setAttribute('stroke-linecap', 'round');
+                    g.appendChild(arrows);
+
+                    const t = document.createElementNS(SVG_NS, 'text');
+                    t.setAttribute('x', '0'); t.setAttribute('y', '4.5');
+                    t.setAttribute('text-anchor', 'middle');
+                    t.setAttribute('fill', dark ? '#f8fafc' : '#0f172a');
+                    t.setAttribute('font-size', '13.5'); t.setAttribute('font-weight', '700');
+                    t.setAttribute('font-family', 'JetBrains Mono, monospace');
+                    t.textContent = node.label;
+                    g.appendChild(t);
+
+                    if (showIpLabels) {
+                        const ipLbl = document.createElementNS(SVG_NS, 'text');
+                        ipLbl.setAttribute('x', '0'); ipLbl.setAttribute('y', '41');
+                        ipLbl.setAttribute('text-anchor', 'middle');
+                        ipLbl.setAttribute('fill', dark ? '#e2e8f0' : '#1e293b');
+                        ipLbl.setAttribute('font-size', '10.5'); ipLbl.setAttribute('font-weight', '600');
+                        ipLbl.setAttribute('font-family', 'JetBrains Mono, monospace');
+                        ipLbl.textContent = node.mgmtIp;
+                        g.appendChild(ipLbl);
+
+                        const gwLbl = document.createElementNS(SVG_NS, 'text');
+                        gwLbl.setAttribute('x', '0'); gwLbl.setAttribute('y', '55');
+                        gwLbl.setAttribute('text-anchor', 'middle');
+                        gwLbl.setAttribute('fill', dark ? '#94a3b8' : '#64748b');
+                        gwLbl.setAttribute('font-size', '9.8');
+                        gwLbl.setAttribute('font-family', 'JetBrains Mono, monospace');
+                        gwLbl.textContent = `GW: .254 (L2)`;
+                        g.appendChild(gwLbl);
+                    }
+
+                } else {
+                    const strokeCol = isOnSim ? '#38bdf8' : (isSelected ? '#10b981' : (dark ? '#94a3b8' : '#475569'));
+
+                    if (isSelected || isOnSim) {
+                        const halo = document.createElementNS(SVG_NS, 'rect');
+                        halo.setAttribute('x', '-29'); halo.setAttribute('y', '-25');
+                        halo.setAttribute('width', '58'); halo.setAttribute('height', '52');
+                        halo.setAttribute('rx', '10'); halo.setAttribute('fill', 'none');
+                        halo.setAttribute('stroke', isOnSim ? '#38bdf8' : '#10b981');
+                        halo.setAttribute('stroke-width', '2.5');
+                        if (isSelected) halo.classList.add('node-selected-ring');
+                        g.appendChild(halo);
+                    }
+
+                    const monitor = document.createElementNS(SVG_NS, 'rect');
+                    monitor.setAttribute('x', '-22'); monitor.setAttribute('y', '-18');
+                    monitor.setAttribute('width', '44'); monitor.setAttribute('height', '28');
+                    monitor.setAttribute('rx', '5');
+                    monitor.setAttribute('fill', dark ? '#1e293b' : '#ffffff');
+                    monitor.setAttribute('stroke', strokeCol); monitor.setAttribute('stroke-width', '2.2');
+                    g.appendChild(monitor);
+
+                    const stand = document.createElementNS(SVG_NS, 'polygon');
+                    stand.setAttribute('points', '0,10 -13,21 13,21');
+                    stand.setAttribute('fill', dark ? '#0f172a' : '#f1f5f9');
+                    stand.setAttribute('stroke', strokeCol); stand.setAttribute('stroke-width', '2');
+                    stand.setAttribute('stroke-linejoin', 'round');
+                    g.appendChild(stand);
+
+                    const t = document.createElementNS(SVG_NS, 'text');
+                    t.setAttribute('x', '0'); t.setAttribute('y', '0');
+                    t.setAttribute('text-anchor', 'middle');
+                    t.setAttribute('fill', dark ? '#f1f5f9' : '#0f172a');
+                    t.setAttribute('font-size', '11.5'); t.setAttribute('font-weight', '700');
+                    t.setAttribute('font-family', 'JetBrains Mono, monospace');
+                    t.textContent = node.label;
+                    g.appendChild(t);
+
+                    const ipLbl = document.createElementNS(SVG_NS, 'text');
+                    ipLbl.setAttribute('x', '0'); ipLbl.setAttribute('y', '40');
+                    ipLbl.setAttribute('text-anchor', 'middle');
+                    ipLbl.setAttribute('fill', dark ? '#e2e8f0' : '#1e293b');
+                    ipLbl.setAttribute('font-size', '11'); ipLbl.setAttribute('font-weight', '600');
+                    ipLbl.setAttribute('font-family', 'JetBrains Mono, monospace');
+                    ipLbl.textContent = node.ip;
+                    g.appendChild(ipLbl);
+
+                    const gwLbl = document.createElementNS(SVG_NS, 'text');
+                    gwLbl.setAttribute('x', '0'); gwLbl.setAttribute('y', '55');
+                    gwLbl.setAttribute('text-anchor', 'middle');
+                    gwLbl.setAttribute('fill', dark ? '#94a3b8' : '#64748b');
+                    gwLbl.setAttribute('font-size', '10');
+                    gwLbl.setAttribute('font-family', 'JetBrains Mono, monospace');
+                    gwLbl.textContent = `GW: ${node.gw}`;
+                    g.appendChild(gwLbl);
+                }
+
+                nodesLayer.appendChild(g);
+            });
+        }
+
+        // =========================================================================
+        // 7. 真實逐跳封包模擬引擎 (L2 透明轉發 + VRRP + OSPF + 髮夾彎 + 丟包標記)
+        // =========================================================================
+        function getEndpointIpAndSubnet(nodeId) {
+            const n = getNodeById(nodeId);
+            if (n.type === 'pc') return { ip: n.ipOnly, subnet: n.subnet, vlan: n.vlan, vlanKey: n.vlan.toUpperCase() };
+            if (n.type === 'switch') return { ip: n.mgmtIpOnly, subnet: n.subnet, vlan: n.vlan, vlanKey: n.vlan.toUpperCase() };
+            return { ip: n.loopbackIp, subnet: n.loopback, vlan: 'lo0', vlanKey: null };
+        }
+
+        function findLinkBetween(u, v) {
+            return links.find(l => l.status === 'up' && ((l.source === u && l.target === v) || (l.source === v && l.target === u)));
+        }
+
+        function traceDirectedPath(fromId, toId, allTables) {
+            const dstInfo = getEndpointIpAndSubnet(toId);
+            const srcNode = getNodeById(fromId);
+            const dstNode = getNodeById(toId);
+
+            if (fromId === toId) {
+                return { ok: true, nodes: [fromId], links: [], steps: [], hasHairpin: false };
+            }
+
+            // 同 VLAN 二層直連 (PC1 <-> L210, PC2 <-> L220)
+            if ((srcNode.type !== 'router' && dstNode.type !== 'router') && srcNode.vlan === dstNode.vlan) {
+                const l = findLinkBetween(fromId, toId);
+                if (!l) return { ok: false, reason: `${fromId} 與 ${toId} 之間的二層連線已中斷`, nodes: [fromId], links: [], steps: [], hasHairpin: false };
+                return {
+                    ok: true,
+                    nodes: [fromId, toId],
+                    links: [l.id],
+                    steps: [{ from: fromId, to: toId, link: l, isL2: true, ip: dstInfo.ip, note: '同 VLAN 二層直連' }],
+                    hasHairpin: false
+                };
+            }
+
+            const pathNodes = [fromId];
+            const pathLinks = [];
+            const steps = [];
+            let curr = fromId;
+            let hasHairpin = false;
+
+            if (srcNode.type === 'pc') {
+                const swId = srcNode.vlan === 'vlan10' ? 'L210' : 'L220';
+                const accessLink = findLinkBetween(fromId, swId);
+                if (!accessLink) {
+                    return { ok: false, reason: `${fromId} 至 ${swId} 實體連線中斷 (Link Down)`, nodes: pathNodes, links: pathLinks, steps, hasHairpin };
+                }
+                pathNodes.push(swId);
+                pathLinks.push(accessLink.id);
+                steps.push({ from: fromId, to: swId, link: accessLink, isL2: true, ip: 'L2 Switch', note: `${srcNode.vlan} 橋接` });
+                curr = swId;
+            }
+
+            if (getNodeById(curr).type === 'switch') {
+                const swNode = getNodeById(curr);
+                const vlanKey = swNode.vlan.toUpperCase();
+                const masterId = getActiveVrrpMaster(vlanKey);
+                if (!masterId) {
+                    return {
+                        ok: false,
+                        reason: `${swNode.vlan} VRRP 虛擬閘道 (${swNode.gw}) 目前無可用 Master，ARP 解析失敗`,
+                        nodes: pathNodes, links: pathLinks, steps, hasHairpin
+                    };
+                }
+                const upLink = findLinkBetween(curr, masterId);
+                if (!upLink) {
+                    return { ok: false, reason: `${curr} 至 VRRP Master ${masterId} 連線中斷`, nodes: pathNodes, links: pathLinks, steps, hasHairpin };
+                }
+                pathNodes.push(masterId);
+                pathLinks.push(upLink.id);
+                steps.push({
+                    from: curr, to: masterId, link: upLink, isL2: false,
+                    ip: `${swNode.gw} → ${masterId}`,
+                    note: `VRRP Master (${swNode.vlan})`
+                });
+                curr = masterId;
+            }
+
+            // L3 路由器逐跳查表轉發
+            const visitedRouters = new Set([curr]);
+            for (let guard = 0; guard < 10; guard++) {
+                if (curr === toId) {
+                    return { ok: true, nodes: pathNodes, links: pathLinks, steps, hasHairpin };
+                }
+
+                const currTable = allTables[curr];
+                if (!currTable || currTable.entries.length === 0) {
+                    return { ok: false, reason: `${curr} 目前無有效路由表項目 (設備離線)`, nodes: pathNodes, links: pathLinks, steps, hasHairpin };
+                }
+
+                const match = currTable.entries.find(e => e.subnet === dstInfo.subnet)
+                    || (dstNode.type === 'router' ? currTable.entries.find(e => e.subnet === dstNode.loopback) : null);
+
+                if (!match) {
+                    const vs = currTable.vrrp;
+                    const bhHint = (vs && vs.blackholeRisk)
+                        ? ` — ⚠️ 黑洞發生！${curr} 雙核心上行全斷但 VRRP Tracking 已停用，請點選頂部「Tracking」改為啟用以自動切換至 ${getNodeById(curr).vrrp.peer}`
+                        : '';
+                    return {
+                        ok: false,
+                        reason: `${curr} 路由表查無前往 ${dstInfo.subnet} 之路由 (Destination Net Unreachable)${bhHint}`,
+                        nodes: pathNodes, links: pathLinks, steps, hasHairpin
+                    };
+                }
+
+                if (match.code === '#d') {
+                    if (dstNode.type === 'router') {
+                        return { ok: true, nodes: pathNodes, links: pathLinks, steps, hasHairpin };
+                    }
+                    const targetSw = dstNode.vlan === 'vlan10' ? 'L210' : 'L220';
+                    const lToSw = findLinkBetween(curr, targetSw);
+                    if (!lToSw) {
+                        return { ok: false, reason: `${curr} 至 ${targetSw} 連線中斷`, nodes: pathNodes, links: pathLinks, steps, hasHairpin };
+                    }
+                    pathNodes.push(targetSw);
+                    pathLinks.push(lToSw.id);
+                    steps.push({
+                        from: curr, to: targetSw, link: lToSw, isL2: (toId !== targetSw),
+                        ip: toId === targetSw ? dstInfo.ip : 'L2 Switch',
+                        note: `${dstNode.vlan} 直連交付`
+                    });
+
+                    if (toId === targetSw) {
+                        return { ok: true, nodes: pathNodes, links: pathLinks, steps, hasHairpin };
+                    }
+
+                    const lToPc = findLinkBetween(targetSw, toId);
+                    if (!lToPc) {
+                        return { ok: false, reason: `${targetSw} 至 ${toId} 連線中斷`, nodes: pathNodes, links: pathLinks, steps, hasHairpin };
+                    }
+                    pathNodes.push(toId);
+                    pathLinks.push(lToPc.id);
+                    steps.push({ from: targetSw, to: toId, link: lToPc, isL2: false, ip: dstInfo.ip, note: '抵達目的主機' });
+                    return { ok: true, nodes: pathNodes, links: pathLinks, steps, hasHairpin };
+                }
+
+                // ECMP 時優先選擇核心專線，僅當核心專線不通時才經由非 Passive 的 LAN 交換器繞送
+                const nextHop = match.nextHops.find(h => !h.viaSwitch) || match.nextHops[0];
+                const nextRouter = nextHop.nextRouter;
+                if (visitedRouters.has(nextRouter)) {
+                    return { ok: false, reason: `偵測到路由迴圈 (${curr} → ${nextRouter})`, nodes: pathNodes, links: pathLinks, steps, hasHairpin };
+                }
+
+                if (nextHop.viaSwitch) {
+                    const swId = nextHop.viaSwitch;
+                    const linkOut = findLinkBetween(curr, swId);
+                    const linkIn = findLinkBetween(swId, nextRouter);
+                    if (!linkOut || !linkIn) {
+                        return { ok: false, reason: `${curr} 經 ${swId} 繞送至 ${nextRouter} 之鏈路中斷`, nodes: pathNodes, links: pathLinks, steps, hasHairpin };
+                    }
+                    hasHairpin = true;
+                    visitedRouters.add(nextRouter);
+                    pathNodes.push(swId, nextRouter);
+                    pathLinks.push(linkOut.id, linkIn.id);
+                    steps.push({
+                        from: curr, to: swId, link: linkOut, isL2: true,
+                        ip: 'L2 Switch',
+                        note: `${nextHop.vlan} 髮夾彎繞送`
+                    });
+                    steps.push({
+                        from: swId, to: nextRouter, link: linkIn, isL2: false,
+                        ip: nextHop.nextHopIp,
+                        note: `OSPF (${nextHop.vlan} 經 ${swId} 繞送)`,
+                        isHairpin: true
+                    });
+                    curr = nextRouter;
+                } else {
+                    const coreLink = findLinkBetween(curr, nextRouter);
+                    if (!coreLink) {
+                        return { ok: false, reason: `${curr} 至 ${nextRouter} 核心鏈路已中斷`, nodes: pathNodes, links: pathLinks, steps, hasHairpin };
+                    }
+                    visitedRouters.add(nextRouter);
+                    pathNodes.push(nextRouter);
+                    pathLinks.push(coreLink.id);
+                    steps.push({
+                        from: curr, to: nextRouter, link: coreLink, isL2: false,
+                        ip: nextHop.nextHopIp,
+                        note: `OSPF (${coreLink.vlan})`
+                    });
+                    curr = nextRouter;
+                }
+            }
+
+            return { ok: false, reason: '超過最大 TTL 跳數限制', nodes: pathNodes, links: pathLinks, steps, hasHairpin };
+        }
+
+        function runPacketSimulation() {
+            const srcId = document.getElementById('simSource').value;
+            const dstId = document.getElementById('simTarget').value;
+            const traceBox = document.getElementById('traceResultBox');
+
+            if (simAnimationTimer) { cancelAnimationFrame(simAnimationTimer); simAnimationTimer = null; }
+            packetsLayer.innerHTML = '';
+            activeDropMarker = null;
+
+            if (srcId === dstId) {
+                activeSimResult = { fwdNodes: [srcId], fwdLinks: [], revNodes: [], revLinks: [], asymmetric: false };
+                renderTopology();
+                const info = getEndpointIpAndSubnet(srcId);
+                traceBox.innerHTML = `<div class="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-semibold">✓ 本機測試 (${srcId} ${info.ip}): Reply from ${info.ip}: time&lt;1ms</div>`;
+                return;
+            }
+
+            const allTables = computeAllRoutingTables();
+            const fwd = traceDirectedPath(srcId, dstId, allTables);
+            const rev = fwd.ok ? traceDirectedPath(dstId, srcId, allTables) : { ok: false, nodes: [], links: [], steps: [], hasHairpin: false };
+
+            const success = fwd.ok && rev.ok;
+            const asymmetric = success && (fwd.nodes.join('>') !== [...rev.nodes].reverse().join('>'));
+
+            activeSimResult = {
+                fwdNodes: fwd.nodes,
+                fwdLinks: fwd.links,
+                revNodes: rev.nodes,
+                revLinks: rev.links,
+                asymmetric
+            };
+            renderTopology();
+
+            const renderStepChain = (originId, res, badgeText, badgeCls, dropNodeId = null) => {
+                const originInfo = getEndpointIpAndSubnet(originId);
+                let l3Hop = 0;
+                let html = `<div class="flex items-center whitespace-nowrap gap-1">
+                    <span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold border ${badgeCls}">${badgeText}</span>
+                    <span onclick="selectNode('${originId}')" class="cursor-pointer px-1.5 py-0.5 rounded font-mono font-bold bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/30">${originId} (${originInfo.ip})</span>`;
+
+                res.steps.forEach((s, idx) => {
+                    const isLast = idx === res.steps.length - 1;
+                    const arrowClr = s.link.protocol === 'OSPF' ? 'text-emerald-500' : (s.link.protocol === 'VLAN10' ? 'text-sky-500' : 'text-violet-500');
+                    html += `<span class="inline-flex flex-col items-center mx-0.5 leading-none">
+                        <span class="text-[8px] font-mono ${arrowClr}">${s.link.vlan}</span>
+                        <span class="${arrowClr} font-bold">→</span>
+                    </span>`;
+
+                    if (s.isL2) {
+                        html += `<span onclick="selectNode('${s.to}')" class="cursor-pointer px-1.5 py-0.5 rounded font-mono text-[10px] bg-slate-200/70 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 border border-dashed border-slate-300 dark:border-slate-700" title="二層交換器透明轉發，不計入 L3 TTL Hop">${s.to} (L2)</span>`;
+                    } else {
+                        l3Hop++;
+                        const isSuccessEnd = isLast && !dropNodeId;
+                        html += `<span onclick="selectNode('${s.to}')" class="cursor-pointer px-1.5 py-0.5 rounded font-mono ${isSuccessEnd ? 'font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30' : 'bg-slate-200/80 dark:bg-slate-800 text-slate-800 dark:text-slate-100'}">
+                            <span class="text-[9px] text-slate-500 dark:text-slate-400 mr-0.5">H${l3Hop}:</span>${s.ip} (${s.to})
+                        </span>`;
+                    }
+                });
+
+                if (dropNodeId) {
+                    html += `<span class="text-rose-500 font-bold mx-0.5">✕</span>
+                        <span onclick="selectNode('${dropNodeId}')" class="cursor-pointer px-1.5 py-0.5 rounded font-mono font-bold bg-rose-600 text-white text-[10px]">在 ${dropNodeId} 丟棄</span>`;
+                }
+
+                html += `</div>`;
+                return { html, l3Hop };
+            };
+
+            // 情境 A: 去程中斷
+            if (!fwd.ok) {
+                const dropNodeId = fwd.nodes[fwd.nodes.length - 1] || srcId;
+                const dropInfo = {
+                    nodeId: dropNodeId,
+                    label: fwd.steps.length === 0 ? `✕ 無法送出 (${dropNodeId})` : `✕ 封包丟棄 (${dropNodeId})`
+                };
+                const chain = renderStepChain(srcId, fwd, '去程中斷', 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30', dropNodeId);
+                traceBox.innerHTML = `
+                    <div class="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-semibold whitespace-nowrap">
+                        <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px]">ICMP 失敗</span>
+                        <span>${fwd.reason}</span>
+                    </div>
+                    ${chain.html}`;
+                showToast(`Ping 失敗：封包停在 ${dropNodeId}`, 'error');
+                animatePackets(fwd.nodes, [], dropInfo);
+                return;
+            }
+
+            // 情境 B: 去程成功但回程逾時 (例如右側 R4 黑洞)
+            if (!rev.ok) {
+                const dropNodeId = rev.nodes[rev.nodes.length - 1] || dstId;
+                const dropInfo = {
+                    nodeId: dropNodeId,
+                    label: rev.steps.length === 0 ? `✕ 回程無法送出 (${dropNodeId})` : `✕ 回程丟棄 (${dropNodeId})`
+                };
+                const fwdChain = renderStepChain(srcId, fwd, '去程抵達', 'bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/30');
+                const revChain = renderStepChain(dstId, rev, '回程中斷', 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30', dropNodeId);
+                traceBox.innerHTML = `
+                    <div class="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-semibold whitespace-nowrap">
+                        <span class="px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px]">回程逾時</span>
+                        <span>Request 已抵達 ${dstId}，但回程失敗：${rev.reason}</span>
+                    </div>
+                    ${fwdChain.html}
+                    ${revChain.html}`;
+                showToast(`回程逾時：封包停在 ${dropNodeId}`, 'warn');
+                animatePackets(fwd.nodes, rev.nodes, dropInfo);
+                return;
+            }
+
+            // 情境 C: 雙向成功
+            const fwdChain = renderStepChain(srcId, fwd, asymmetric ? '去程 (Request)' : '雙向對稱路徑', 'bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/30');
+            const revChain = asymmetric ? renderStepChain(dstId, rev, '回程 (Reply)', 'bg-amber-500/15 text-amber-600 dark:text-amber-300 border-amber-500/30') : null;
+            const rtt = (fwdChain.l3Hop * 1.4).toFixed(1);
+            const hasHairpin = Boolean(fwd.hasHairpin || rev.hasHairpin);
+
+            traceBox.innerHTML = `
+                <div class="flex items-center gap-2.5 whitespace-nowrap">
+                    <div class="flex items-center gap-1.5 pr-2 border-r border-slate-300 dark:border-slate-700">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        <span class="font-bold text-emerald-600 dark:text-emerald-400">Ping 成功 (${fwdChain.l3Hop} L3 Hops, ${rtt} ms)</span>
+                        ${asymmetric ? '<span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/30">非對稱路由</span>' : ''}
+                        ${hasHairpin ? '<span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30" title="因停用 LAN OSPF Passive，封包進出同一台 L2 交換器進行次佳繞送">髮夾彎繞送 (Hairpin)</span>' : ''}
+                    </div>
+                    ${fwdChain.html}
+                </div>
+                ${revChain ? `<div class="pl-1">${revChain.html}</div>` : ''}
+            `;
+
+            animatePackets(fwd.nodes, rev.nodes, null);
+        }
+
+        function animatePackets(fwdNodes, revNodes, dropInfo) {
+            packetsLayer.innerHTML = '';
+
+            const showDropAndFinish = () => {
+                packetsLayer.innerHTML = '';
+                if (dropInfo) {
+                    activeDropMarker = dropInfo;
+                    renderDropMarker();
+                }
+            };
+
+            // 若起點連第一步都無法送出，直接顯示丟包駐留標記
+            if (fwdNodes.length <= 1 && revNodes.length <= 1) {
+                showDropAndFinish();
+                return;
+            }
+
+            const pktGroup = document.createElementNS(SVG_NS, 'g');
+
+            const outer = document.createElementNS(SVG_NS, 'circle');
+            outer.setAttribute('r', '11'); outer.setAttribute('fill', '#38bdf8'); outer.setAttribute('fill-opacity', '0.35');
+            pktGroup.appendChild(outer);
+
+            const inner = document.createElementNS(SVG_NS, 'circle');
+            inner.setAttribute('r', '6'); inner.setAttribute('fill', '#ffffff');
+            inner.setAttribute('stroke', '#0284c7'); inner.setAttribute('stroke-width', '2.5');
+            inner.setAttribute('filter', 'url(#packet-glow)');
+            pktGroup.appendChild(inner);
+
+            const lbl = document.createElementNS(SVG_NS, 'text');
+            lbl.setAttribute('x', '0'); lbl.setAttribute('y', '-15');
+            lbl.setAttribute('text-anchor', 'middle'); lbl.setAttribute('fill', '#38bdf8');
+            lbl.setAttribute('font-size', '10'); lbl.setAttribute('font-weight', '700');
+            lbl.setAttribute('font-family', 'JetBrains Mono, monospace');
+            pktGroup.appendChild(lbl);
+
+            packetsLayer.appendChild(pktGroup);
+
+            const segMs = 360;
+            let startTime = null;
+            let isReply = false;
+
+            function step(ts) {
+                if (!startTime) startTime = ts;
+                const pathArr = isReply ? revNodes : fwdNodes;
+                const totalSegs = pathArr.length - 1;
+                if (totalSegs <= 0) {
+                    showDropAndFinish();
+                    return;
+                }
+
+                const progress = Math.min(1, (ts - startTime) / (totalSegs * segMs));
+                const exact = progress * totalSegs;
+                const idx = Math.min(totalSegs - 1, Math.floor(exact));
+                const t = exact - idx;
+
+                const a = getNodeById(pathArr[idx]);
+                const b = getNodeById(pathArr[idx + 1]);
+                if (a && b) {
+                    const cx = a.x + (b.x - a.x) * t;
+                    const cy = a.y + (b.y - a.y) * t;
+                    pktGroup.setAttribute('transform', `translate(${cx}, ${cy})`);
+                    const col = isReply ? '#f59e0b' : '#38bdf8';
+                    outer.setAttribute('fill', col);
+                    inner.setAttribute('stroke', col);
+                    lbl.setAttribute('fill', col);
+                    lbl.textContent = isReply ? 'ICMP Reply' : 'ICMP Echo';
+                }
+
+                if (progress < 1) {
+                    simAnimationTimer = requestAnimationFrame(step);
+                } else if (!isReply && revNodes.length > 1) {
+                    isReply = true;
+                    startTime = null;
+                    simAnimationTimer = requestAnimationFrame(step);
+                } else {
+                    setTimeout(showDropAndFinish, dropInfo ? 120 : 300);
+                }
+            }
+            simAnimationTimer = requestAnimationFrame(step);
+        }
+
+        function clearSimulation() {
+            if (simAnimationTimer) { cancelAnimationFrame(simAnimationTimer); simAnimationTimer = null; }
+            packetsLayer.innerHTML = '';
+            activeSimResult = null;
+            activeDropMarker = null;
+            renderTopology();
+            document.getElementById('traceResultBox').innerHTML =
+                `<span class="text-slate-500 dark:text-slate-400">已清除路徑高亮。可點擊任意連線或左下角 LAB 快速測試，並搭配頂部 Tracking / Passive 開關觀察收斂。</span>`;
+        }
+
+        // =========================================================================
+        // 8. 側邊欄渲染 (設備 / CLI · 路由 / VRRP · 接線 / IP)
+        // =========================================================================
+        function renderInspector() {
+            const container = document.getElementById('tabContent-inspector');
+            if (!selectedItem) return;
+
+            const vrrpState = computeVrrpState();
+
+            if (selectedItem.type === 'node') {
+                const node = getNodeById(selectedItem.id);
+                if (!node) return;
+
+                if (node.type === 'router' || node.type === 'switch') {
+                    const isRouter = node.type === 'router';
+                    const allDown = isNodeAllDown(node.id);
+                    const connectedLinks = links.filter(l => l.source === node.id || l.target === node.id);
+                    const vs = isRouter ? vrrpState[node.id] : null;
+
+                    const vrrpBadgeHtml = vs ? (() => {
+                        const cls = vs.state === 'MASTER'
+                            ? ((vs.blackholeRisk || vs.hairpinRisk) ? 'bg-amber-500/20 text-amber-600 dark:text-amber-300 border-amber-500/40' : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30')
+                            : (vs.state === 'FAILED' ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30' : 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/30');
+                        return `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold border ${cls} whitespace-nowrap">VRRP ${vs.vrid}: ${vs.state}</span>`;
+                    })() : `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold border bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/30">L2 Switch</span>`;
+
+                    const linksControlHtml = connectedLinks.map(l => {
+                        const peerId = l.source === node.id ? l.target : l.source;
+                        const myPort = l.source === node.id ? l.srcPort : l.dstPort;
+                        const isUp = l.status === 'up';
+                        return `
+                            <div class="flex items-center justify-between py-1 px-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    <span class="w-1.5 h-1.5 rounded-full shrink-0 ${isUp ? 'bg-emerald-500' : 'bg-rose-500'}"></span>
+                                    <span class="text-[11px] font-mono font-semibold truncate">${node.id}(${myPort}) ↔ ${peerId}</span>
+                                    <span class="text-[9.5px] px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 font-mono shrink-0">${l.vlan}</span>
+                                </div>
+                                <button onclick="toggleLinkStatus('${l.id}')" class="px-2 py-0.5 rounded text-[10.5px] font-semibold transition shrink-0 ${isUp ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20' : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25'}">
+                                    ${isUp ? '斷線' : '恢復'}
+                                </button>
+                            </div>`;
+                    }).join('');
+
+                    const intfHtml = node.interfaces.map(intf => {
+                        let peerText = intf.peer;
+                        if (isRouter && (intf.vlan.startsWith('vlan10') || intf.vlan.startsWith('vlan20'))) {
+                            const vName = intf.vlan.startsWith('vlan10') ? 'vlan10' : 'vlan20';
+                            peerText = peerText.replace('(Passive)', isLanPassive(vName) ? '(Passive)' : '(OSPF Active)');
+                        }
+                        return `
+                        <div class="p-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/60 flex flex-col gap-0.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10.5px] font-semibold text-slate-700 dark:text-slate-200 font-mono">${intf.name}</span>
+                                <span class="text-[10.5px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold">${intf.ip}</span>
+                            </div>
+                            <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
+                                <span>${intf.vlan}</span>
+                                <span>${peerText}</span>
+                            </div>
+                        </div>`;
+                    }).join('');
+
+                    const cliCode = generateExosCli(node.id);
+
+                    container.innerHTML = `
+                        <div class="rounded-xl bg-gradient-to-br from-slate-100 to-slate-50 dark:from-slate-800/90 dark:to-slate-900 border border-slate-200 dark:border-slate-700/80 p-3">
+                            <div class="flex items-start justify-between gap-1.5">
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-base font-bold text-slate-900 dark:text-white font-mono">${node.label}</span>
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/30">
+                                            ${isRouter ? `lo0: ${node.loopback}` : `Mgmt: ${node.mgmtIp}`}
+                                        </span>
+                                    </div>
+                                    <p class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5">${node.role}</p>
+                                </div>
+                                ${vrrpBadgeHtml}
+                            </div>
+                            <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">${node.description}</p>
+                            ${vs ? `<div class="mt-1.5 px-2 py-1 rounded-lg text-[10.5px] ${(vs.blackholeRisk || vs.hairpinRisk || vs.state === 'FAILED') ? 'bg-rose-500/10 text-rose-600 dark:text-rose-300 border border-rose-500/30' : 'bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${vs.reason}</div>` : ''}
+
+                            <div class="mt-2 grid grid-cols-3 gap-1">
+                                <button onclick="setSimEndpoint('source', '${node.id}')" class="py-1 px-1.5 rounded-lg text-[10.5px] font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-sky-500/50 transition">設為來源</button>
+                                <button onclick="setSimEndpoint('target', '${node.id}')" class="py-1 px-1.5 rounded-lg text-[10.5px] font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-emerald-500/50 transition">設為目的</button>
+                                <button onclick="toggleNodePower('${node.id}')" class="py-1 px-1.5 rounded-lg text-[10.5px] font-bold border transition ${allDown ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-500' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30 hover:bg-rose-500/20'}">
+                                    ${allDown ? '⚡ 恢復供電' : '⏻ 整機斷電'}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h4 class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">相鄰鏈路控制 (點擊測試斷線收斂)</h4>
+                            <div class="space-y-1">${linksControlHtml}</div>
+                        </div>
+
+                        <button onclick="switchSidebarTab('routes')" class="w-full py-1.5 px-2.5 rounded-lg text-[11px] font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 transition flex items-center justify-between">
+                            <span>查看 ${node.label} 即時 show iproute / VRRP / OSPF</span>
+                            <span>→</span>
+                        </button>
+
+                        <div>
+                            <h4 class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">介面與實體 Port 對照表</h4>
+                            <div class="space-y-1">${intfHtml}</div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <h4 class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">ExtremeXOS (EXOS) 完整設定指令</h4>
+                                <button onclick="copyTextFromId('cliCodeBlock', '已複製 ExtremeXOS 設定指令')" class="text-[10.5px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
+                                    複製指令
+                                </button>
+                            </div>
+                            <pre id="cliCodeBlock" class="p-2.5 rounded-xl bg-slate-900 text-slate-100 font-mono text-[10.2px] leading-relaxed overflow-x-auto border border-slate-800 select-text">${cliCode}</pre>
+                        </div>
+                    `;
+                } else {
+                    // PC 終端
+                    const lanLink = links.find(l => l.source === node.id || l.target === node.id);
+                    const isUp = lanLink ? lanLink.status === 'up' : true;
+                    const swId = node.vlan === 'vlan10' ? 'L210' : 'L220';
+                    const activeMaster = getActiveVrrpMaster(node.vlan.toUpperCase());
+
+                    container.innerHTML = `
+                        <div class="rounded-xl bg-gradient-to-br from-slate-100 to-slate-50 dark:from-slate-800/90 dark:to-slate-900 border border-slate-200 dark:border-slate-700/80 p-3 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <h3 class="text-base font-bold text-slate-900 dark:text-white font-mono">${node.label}</h3>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">${node.role}</p>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${isUp ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-500'}">
+                                    ${isUp ? '連線正常' : '已斷線'}
+                                </span>
+                            </div>
+                            <div class="space-y-1 pt-2 border-t border-slate-200 dark:border-slate-700/70 text-[11px]">
+                                <div class="flex justify-between"><span class="text-slate-500">IPv4 位址:</span><span class="font-mono font-semibold">${node.ip}</span></div>
+                                <div class="flex justify-between"><span class="text-slate-500">預設閘道 (VRRP VIP):</span><span class="font-mono font-semibold text-emerald-600 dark:text-emerald-400">${node.gw}</span></div>
+                                <div class="flex justify-between"><span class="text-slate-500">目前持有 VIP 設備:</span><span class="font-mono font-bold text-sky-600 dark:text-sky-400">${activeMaster || '無可用 Master'}</span></div>
+                                <div class="flex justify-between"><span class="text-slate-500">上連交換器埠:</span><button onclick="selectNode('${swId}')" class="font-mono font-bold text-indigo-600 dark:text-indigo-400 hover:underline">${swId} Port 5 [U] →</button></div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button onclick="setSimEndpoint('source', '${node.id}')" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-emerald-500/10 transition">設為 Ping 來源</button>
+                            <button onclick="setSimEndpoint('target', '${node.id}')" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-indigo-500/10 transition">設為 Ping 目的</button>
+                        </div>
+                        ${lanLink ? `<button onclick="toggleLinkStatus('${lanLink.id}')" class="w-full py-1.5 px-3 rounded-lg text-[11px] font-semibold transition ${isUp ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/20' : 'bg-emerald-600 text-white hover:bg-emerald-500'}">${isUp ? '模擬拔除網路線 (Link Down)' : '插回網路線 (Link Up)'}</button>` : ''}
+                    `;
+                }
+            } else if (selectedItem.type === 'link') {
+                const link = getLinkById(selectedItem.id);
+                if (!link) return;
+                const isUp = link.status === 'up';
+                const st = PROTOCOL_STYLES[link.protocol];
+                container.innerHTML = `
+                    <div class="rounded-xl bg-gradient-to-br from-slate-100 to-slate-50 dark:from-slate-800/90 dark:to-slate-900 border border-slate-200 dark:border-slate-700/80 p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-bold font-mono text-slate-900 dark:text-white">${link.source} ↔ ${link.target}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isUp ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500 text-white'}">
+                                ${isUp ? '● UP' : '✕ DOWN'}
+                            </span>
+                        </div>
+                        <div class="space-y-1.5 pt-2 border-t border-slate-200 dark:border-slate-700/70 text-[11px]">
+                            <div class="flex justify-between"><span class="text-slate-500">所屬區塊 / VLAN:</span><span class="font-mono font-semibold">${link.vlan} (${st.name})</span></div>
+                            <div class="flex justify-between"><span class="text-slate-500">網段 / Mask:</span><span class="font-mono font-semibold text-emerald-600 dark:text-emerald-400">${link.subnet}</span></div>
+                            <div class="flex justify-between"><span class="text-slate-500">${link.source} 實體埠:</span><span class="font-mono font-semibold">${link.srcPort} ${link.srcIp ? `(${link.srcFullIp})` : ''}</span></div>
+                            <div class="flex justify-between"><span class="text-slate-500">${link.target} 實體埠:</span><span class="font-mono font-semibold">${link.dstPort} ${link.dstIp ? `(${link.dstFullIp})` : ''}</span></div>
+                        </div>
+                        <button onclick="toggleLinkStatus('${link.id}')" class="w-full py-2 px-3 rounded-lg text-[11.5px] font-bold shadow-sm transition ${isUp ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}">
+                            ${isUp ? '⚡ 切換為「模擬斷線 (Link Down)」' : '✓ 恢復為「連線正常 (Link Up)」'}
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button onclick="selectNode('${link.source}')" class="py-1.5 px-2.5 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition">檢視 ${link.source} →</button>
+                        <button onclick="selectNode('${link.target}')" class="py-1.5 px-2.5 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition">檢視 ${link.target} →</button>
+                    </div>
+                `;
+            }
+        }
+
+        function serializeRouteSignature(e) {
+            if (!e) return '';
+            return `${e.code}|${e.cost}|${e.nextHops.map(h => `${h.nextHopIp}@${h.vlan}`).sort().join(',')}`;
+        }
+
+        function renderRoutingTab() {
+            const container = document.getElementById('tabContent-routes');
+            if (!container) return;
+
+            const nodeId = lastSelectedNodeId || 'R1';
+            const node = getNodeById(nodeId) || getNodeById('R1');
+            const isRouter = node.type === 'router';
+            const allTables = computeAllRoutingTables();
+            const current = allTables[node.id] || { entries: [], iprouteCli: '', vrrpCli: '', ospfCli: '' };
+
+            const prevEntries = prevRoutingSnapshot[node.id] || null;
+            const prevMap = new Map();
+            if (prevEntries) prevEntries.forEach(e => prevMap.set(e.subnet, serializeRouteSignature(e)));
+
+            const deviceIds = ['R1', 'R2', 'R4', 'R3', 'L210', 'L220', 'PC1', 'PC2'];
+            const pillsHtml = deviceIds.map(id => {
+                const active = node.id === id;
+                return `<button onclick="selectNode('${id}')" class="px-1.5 py-0.5 rounded text-[10.5px] font-mono font-bold transition border ${active ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-500/50'}">${id}</button>`;
+            }).join('');
+
+            const adjLinks = links.filter(l => l.source === node.id || l.target === node.id);
+            const adjBtnsHtml = adjLinks.map(l => {
+                const peer = l.source === node.id ? l.target : l.source;
+                const isUp = l.status === 'up';
+                return `<button onclick="toggleLinkStatus('${l.id}')" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold border transition flex items-center gap-1 ${isUp ? 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-rose-500/50 hover:text-rose-500' : 'bg-rose-500/15 border-rose-500/40 text-rose-500 hover:bg-emerald-500/15 hover:text-emerald-500'}">
+                    <span class="w-1.5 h-1.5 rounded-full ${isUp ? 'bg-emerald-500' : 'bg-rose-500 animate-ping'}"></span>
+                    <span>${node.id}↔${peer}</span>
+                </button>`;
+            }).join('');
+
+            const filtered = current.entries.filter(e => {
+                if (isRouter && routeProtoFilter !== 'ALL' && e.protoGroup !== routeProtoFilter) return false;
+                if (routeSearchQuery) {
+                    const hay = `${e.code} ${e.subnet} ${e.note || ''} ${e.nextHops.map(h => `${h.nextHopIp} ${h.vlan}`).join(' ')}`.toLowerCase();
+                    if (!hay.includes(routeSearchQuery)) return false;
+                }
+                return true;
+            });
+
+            const rowsHtml = filtered.length > 0 ? filtered.map(e => {
+                const isChanged = prevEntries && (!prevMap.has(e.subnet) || prevMap.get(e.subnet) !== serializeRouteSignature(e));
+                const badgeCls = e.code === '#d' || e.code === 'C'
+                    ? 'bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/30'
+                    : (e.code === '#o' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/30' : 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border-indigo-500/30');
+                const nhHtml = e.nextHops.map(h => `
+                    <div class="flex items-center justify-between gap-1">
+                        <span>${h.nextHopIp}</span>
+                        <span class="text-[9.5px] px-1 rounded bg-slate-200/70 dark:bg-slate-700/80 text-slate-600 dark:text-slate-300">${h.vlan}</span>
+                    </div>`).join('');
+                return `<tr class="${isChanged ? 'bg-amber-500/10 dark:bg-amber-500/15' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'}">
+                    <td class="py-1 px-1.5 align-top whitespace-nowrap">
+                        <span class="inline-block px-1 py-0.5 rounded text-[9.5px] font-bold border ${badgeCls}">${e.code}</span>
+                        ${isChanged ? '<span class="block text-[8.5px] font-bold text-amber-600 dark:text-amber-400">⚡變</span>' : ''}
+                    </td>
+                    <td class="py-1 px-1.5 align-top">
+                        <div class="font-mono font-semibold text-[10.5px]">${e.subnet}</div>
+                        <div class="text-[9.5px] text-slate-500 dark:text-slate-400">${e.note || ''}</div>
+                    </td>
+                    <td class="py-1 px-1.5 align-top font-mono text-[10px] text-slate-500 whitespace-nowrap">
+                        ${e.cost}${e.nextHops.length > 1 ? '<span class="block text-[8.5px] text-sky-500 font-bold">ECMP</span>' : ''}
+                    </td>
+                    <td class="py-1 px-1.5 align-top font-mono text-[10px]">${nhHtml}</td>
+                </tr>`;
+            }).join('') : `<tr><td colspan="4" class="py-3 text-center text-[11px] text-slate-500">目前無符合條件之路由項目</td></tr>`;
+
+            const activeCliText = cliSubTab === 'vrrp' ? current.vrrpCli : (cliSubTab === 'ospf' ? current.ospfCli : current.iprouteCli);
+
+            container.innerHTML = `
+                <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 p-2 space-y-1.5">
+                    <div class="text-[10.5px] font-bold text-slate-600 dark:text-slate-300">快速切換設備查詢 EXOS 狀態</div>
+                    <div class="flex flex-wrap gap-1">${pillsHtml}</div>
+                </div>
+
+                <div class="rounded-xl bg-gradient-to-br from-slate-100 to-slate-50 dark:from-slate-800/90 dark:to-slate-900 border border-slate-200 dark:border-slate-700/80 p-2.5 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-bold font-mono">${node.label}</span>
+                        <button onclick="switchSidebarTab('inspector')" class="text-[10.5px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">檢視 EXOS CLI →</button>
+                    </div>
+                    <div class="flex flex-wrap gap-1">${adjBtnsHtml}</div>
+                </div>
+
+                <div class="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/80 p-2.5">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">EXOS 即時驗證輸出</h4>
+                        <div class="flex items-center gap-0.5 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-md">
+                            <button onclick="setRouteViewMode('table')" class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${routeViewMode === 'table' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500'}">路由表</button>
+                            <button onclick="setRouteViewMode('cli')" class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${routeViewMode === 'cli' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500'}">show 指令</button>
+                        </div>
+                    </div>
+
+                    ${routeViewMode === 'table' ? `
+                        ${isRouter ? `
+                        <div class="flex items-center gap-1 mb-1.5">
+                            ${[{k:'ALL',l:`全部 (${current.entries.length})`},{k:'d',l:'#d 直連'},{k:'o',l:'#o OSPF'}].map(f =>
+                                `<button onclick="setRouteProtoFilter('${f.k}')" class="px-1.5 py-0.5 rounded text-[10px] font-semibold border ${routeProtoFilter===f.k ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}">${f.l}</button>`
+                            ).join('')}
+                        </div>
+                        <input id="routeSearchInput" type="text" value="${routeSearchQuery.replace(/"/g, '&quot;')}" oninput="onRouteSearchInput(this.value)" placeholder="搜尋網段或下一跳 IP..." class="w-full mb-1.5 px-2 py-1 rounded-md text-[10.5px] font-mono bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                        ` : ''}
+                        <div class="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden">
+                            <table class="w-full text-left border-collapse">
+                                <thead class="bg-slate-100 dark:bg-slate-800/90 text-[9.5px] text-slate-500 dark:text-slate-400">
+                                    <tr><th class="py-1 px-1.5">來源</th><th class="py-1 px-1.5">目的網段</th><th class="py-1 px-1.5">Cost</th><th class="py-1 px-1.5">Gateway / VLAN</th></tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">${rowsHtml}</tbody>
+                            </table>
+                        </div>
+                    ` : `
+                        ${isRouter ? `
+                        <div class="flex items-center gap-1 mb-1.5 flex-wrap">
+                            ${[{k:'iproute',l:'show iproute'},{k:'vrrp',l:'show vrrp'},{k:'ospf',l:'show ospf neighbor'}].map(t =>
+                                `<button onclick="setCliSubTab('${t.k}')" class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold border ${cliSubTab===t.k ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}">${t.l}</button>`
+                            ).join('')}
+                        </div>` : ''}
+                        <div class="flex justify-end mb-1">
+                            <button onclick="copyTextFromId('routingTableCliBlock', '已複製 EXOS 查詢輸出')" class="text-[10.5px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline">複製輸出</button>
+                        </div>
+                        <pre id="routingTableCliBlock" class="p-2 rounded-lg bg-slate-950 text-emerald-300 font-mono text-[9.8px] leading-relaxed overflow-x-auto border border-slate-800 select-text">${activeCliText}</pre>
+                    `}
+                </div>
+            `;
+        }
+
+        function renderOverviewTables() {
+            const container = document.getElementById('tabContent-overview');
+            if (!container) return;
+            const vrrpState = computeVrrpState();
+
+            const wiringRows = links.map(l => {
+                const badgeCls = l.protocol === 'OSPF' ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10' : (l.protocol === 'VLAN10' ? 'text-sky-600 dark:text-sky-400 bg-sky-500/10' : 'text-violet-600 dark:text-violet-400 bg-violet-500/10');
+                return `<tr onclick="selectLink('${l.id}')" class="hover:bg-slate-100 dark:hover:bg-slate-800/60 cursor-pointer transition">
+                    <td class="py-1 px-1.5 font-mono font-bold text-[10px]"><span class="inline-block w-1.5 h-1.5 rounded-full mr-1 ${l.status==='up'?'bg-emerald-500':'bg-rose-500'}"></span>${l.source}(${l.srcPort}) ↔ ${l.target}(${l.dstPort})</td>
+                    <td class="py-1 px-1.5"><span class="px-1 py-0.5 rounded font-mono text-[9.5px] font-bold ${badgeCls}">${l.vlan}</span></td>
+                    <td class="py-1 px-1.5 font-mono text-[10px]">${l.subnet}</td>
+                </tr>`;
+            }).join('');
+
+            const vrrpRows = ['R1', 'R2', 'R4', 'R3'].map(id => {
+                const n = getNodeById(id);
+                const vs = vrrpState[id];
+                return `<tr onclick="selectNode('${id}')" class="hover:bg-slate-100 dark:hover:bg-slate-800/60 cursor-pointer transition">
+                    <td class="py-1 px-1.5 font-mono font-bold">${id}</td>
+                    <td class="py-1 px-1.5 font-mono">${n.vrrp.vlan} (ID ${n.vrrp.vrid})</td>
+                    <td class="py-1 px-1.5 font-mono">${n.vrrp.priority}</td>
+                    <td class="py-1 px-1.5 font-mono font-bold ${vs.state==='MASTER'?'text-emerald-600 dark:text-emerald-400':(vs.state==='FAILED'?'text-rose-500':'text-slate-500')}">${vs.state}</td>
+                </tr>`;
+            }).join('');
+
+            container.innerHTML = `
+                <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 p-2.5 space-y-1">
+                    <h3 class="font-bold text-slate-900 dark:text-white text-xs">LAB 編址與 ExtremeXOS 規範摘要</h3>
+                    <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                        • <strong>Loopback (lo0)</strong>：<span class="font-mono text-sky-500">10.0.0.1~4/32</span> (Router-ID, Passive)<br>
+                        • <strong>核心對接</strong>：<span class="font-mono text-emerald-500">10.10.xy.0/24</span> (OSPF Broadcast)<br>
+                        • <strong>VLAN 10</strong>：<span class="font-mono text-sky-500">10.10.10.0/24</span> (PC1 .10 / L210 .253 / VIP .254)<br>
+                        • <strong>VLAN 20</strong>：<span class="font-mono text-violet-500">10.20.20.0/24</span> (PC2 .20 / L220 .253 / VIP .254)<br>
+                        • <strong>VRRP Tracking</strong>：<strong class="${vrrpTrackingEnabled?'text-emerald-500':'text-rose-500'}">${vrrpTrackingEnabled?'啟用 (track-mode all)':'停用'}</strong><br>
+                        • <strong>OSPF Passive</strong>：V10 <strong class="${vlan10OspfPassive?'text-emerald-500':'text-amber-500'}">${vlan10OspfPassive?'啟用':'停用'}</strong> · V20 <strong class="${vlan20OspfPassive?'text-emerald-500':'text-amber-500'}">${vlan20OspfPassive?'啟用':'停用'}</strong> (lo0 固定啟用)
+                    </p>
+                </div>
+
+                <div>
+                    <h4 class="font-semibold text-[11px] text-slate-700 dark:text-slate-300 mb-1.5">VRRP 即時狀態總表 (Preempt 啟用)</h4>
+                    <div class="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-100 dark:bg-slate-800/80 text-[10px] text-slate-500">
+                                <tr><th class="py-1 px-1.5">設備</th><th class="py-1 px-1.5">VLAN / VRID</th><th class="py-1 px-1.5">Prio</th><th class="py-1 px-1.5">即時狀態</th></tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-[10.5px]">${vrrpRows}</tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="font-semibold text-[11px] text-slate-700 dark:text-slate-300 mb-1.5">實體接線 Port 號與 VLAN 對照表 (點擊斷線)</h4>
+                    <div class="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-100 dark:bg-slate-800/80 text-[10px] text-slate-500">
+                                <tr><th class="py-1 px-1.5">實體接線 (Port)</th><th class="py-1 px-1.5">VLAN</th><th class="py-1 px-1.5">網段</th></tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 dark:divide-slate-800">${wiringRows}</tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 9. 互動控制：Passive 開關、Tracking 開關、斷線、整機斷電、快速 LAB 情境
+        // =========================================================================
+        function snapshotRoutingTables() {
+            const all = computeAllRoutingTables();
+            prevRoutingSnapshot = {};
+            Object.keys(all).forEach(k => { prevRoutingSnapshot[k] = all[k].entries; });
+        }
+
+        function updateTrackingButtonUI() {
+            const btn = document.getElementById('btnToggleTracking');
+            const ind = document.getElementById('trackingIndicator');
+            const lbl = document.getElementById('trackingLabel');
+            if (!btn) return;
+            if (vrrpTrackingEnabled) {
+                btn.className = 'px-2 py-1 rounded-lg text-[11px] font-semibold border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition flex items-center gap-1';
+                ind.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+                lbl.textContent = '啟用';
+            } else {
+                btn.className = 'px-2 py-1 rounded-lg text-[11px] font-semibold border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 transition flex items-center gap-1';
+                ind.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+                lbl.textContent = '停用';
+            }
+        }
+
+        function updatePassiveButtonsUI() {
+            const configs = [
+                { enabled: vlan10OspfPassive, btnId: 'btnToggleV10Passive', indId: 'v10PassiveIndicator', lblId: 'v10PassiveLabel' },
+                { enabled: vlan20OspfPassive, btnId: 'btnToggleV20Passive', indId: 'v20PassiveIndicator', lblId: 'v20PassiveLabel' }
+            ];
+            configs.forEach(c => {
+                const btn = document.getElementById(c.btnId);
+                const ind = document.getElementById(c.indId);
+                const lbl = document.getElementById(c.lblId);
+                if (!btn) return;
+                if (c.enabled) {
+                    btn.className = 'px-2 py-1 rounded-lg text-[11px] font-semibold border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition flex items-center gap-1';
+                    ind.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+                    lbl.textContent = '啟用';
+                } else {
+                    btn.className = 'px-2 py-1 rounded-lg text-[11px] font-semibold border border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 transition flex items-center gap-1';
+                    ind.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
+                    lbl.textContent = '停用';
+                }
+            });
+        }
+
+        function toggleLanPassive(vlanKey) {
+            snapshotRoutingTables();
+            if (vlanKey === 'VLAN10') {
+                vlan10OspfPassive = !vlan10OspfPassive;
+                showToast(`R1 / R2 vlan10 OSPF Passive 已${vlan10OspfPassive ? '啟用（不經 L210 建鄰居）' : '停用（經 L210 建立 OSPF 鄰居）'}`, vlan10OspfPassive ? 'success' : 'warn');
+            } else {
+                vlan20OspfPassive = !vlan20OspfPassive;
+                showToast(`R3 / R4 vlan20 OSPF Passive 已${vlan20OspfPassive ? '啟用（不經 L220 建鄰居）' : '停用（經 L220 建立 OSPF 鄰居）'}`, vlan20OspfPassive ? 'success' : 'warn');
+            }
+            hasRouteConvergenceBadge = true;
+            updateRoutesTabBadge();
+            renderTopology();
+            renderInspector();
+            renderRoutingTab();
+            renderOverviewTables();
+            if (activeSimResult) runPacketSimulation();
+        }
+
+        function toggleVrrpTracking() {
+            vrrpTrackingEnabled = !vrrpTrackingEnabled;
+            showToast(`VRRP Tracking (track-mode all) 已${vrrpTrackingEnabled ? '啟用' : '停用'}`, vrrpTrackingEnabled ? 'success' : 'warn');
+            renderTopology();
+            renderInspector();
+            renderRoutingTab();
+            renderOverviewTables();
+            if (activeSimResult) runPacketSimulation();
+        }
+
+        function toggleLinkStatus(linkId) {
+            const l = getLinkById(linkId);
+            if (!l) return;
+            snapshotRoutingTables();
+            l.status = l.status === 'up' ? 'down' : 'up';
+            showToast(l.status === 'down' ? `模擬斷線：${l.source} ↔ ${l.target} (${l.vlan})` : `恢復連線：${l.source} ↔ ${l.target}`, l.status === 'down' ? 'warn' : 'success');
+            hasRouteConvergenceBadge = true;
+            updateRoutesTabBadge();
+            renderTopology(); renderInspector(); renderRoutingTab(); renderOverviewTables();
+            if (activeSimResult) runPacketSimulation();
+        }
+
+        function toggleNodePower(nodeId) {
+            snapshotRoutingTables();
+            const adj = links.filter(l => l.source === nodeId || l.target === nodeId);
+            const turnOn = isNodeAllDown(nodeId);
+            adj.forEach(l => { l.status = turnOn ? 'up' : 'down'; });
+            showToast(turnOn ? `已恢復 ${nodeId} 供電與所有鏈路` : `已模擬 ${nodeId} 整機斷電 (所有介面 Down)`, turnOn ? 'success' : 'error');
+            hasRouteConvergenceBadge = true;
+            updateRoutesTabBadge();
+            renderTopology(); renderInspector(); renderRoutingTab(); renderOverviewTables();
+            if (activeSimResult) runPacketSimulation();
+        }
+
+        function restoreAllLinks() {
+            snapshotRoutingTables();
+            links.forEach(l => l.status = 'up');
+            hasRouteConvergenceBadge = false;
+            updateRoutesTabBadge();
+            renderTopology(); renderInspector(); renderRoutingTab(); renderOverviewTables();
+            showToast('已恢復所有網路鏈路至正常狀態', 'success');
+            if (activeSimResult) runPacketSimulation();
+        }
+
+        function runLabScenario(type) {
+            snapshotRoutingTables();
+            links.forEach(l => l.status = 'up');
+            document.getElementById('simSource').value = 'PC1';
+            document.getElementById('simTarget').value = 'PC2';
+
+            if (type === 'normal') {
+                showToast('情境：全網正常 (去回程對稱走上方 vlan14)', 'success');
+            } else if (type === 'cut_v14') {
+                getLinkById('L-R1-R4').status = 'down';
+                showToast('情境 ①：斷開 vlan14，OSPF 自動繞行 R1→R2→R3→R4', 'warn');
+            } else if (type === 'r1_uplink_fail') {
+                getLinkById('L-R1-R4').status = 'down';
+                getLinkById('L-R1-R2').status = 'down';
+                if (vrrpTrackingEnabled) {
+                    showToast('情境 ②：R1 雙上行全斷 + Tracking 啟用 → R1 Failed，R2 接手 Master！', 'warn');
+                } else if (!vlan10OspfPassive) {
+                    showToast('情境 ②：R1 雙上行全斷 + Tracking 停用 + V10 Passive 停用 → 封包經 L210 髮夾彎繞送至 R2！', 'warn');
+                } else {
+                    showToast('情境 ②：R1 雙上行全斷 + Tracking 停用 → R1 仍當 Master 形成黑洞！', 'error');
+                }
+            } else if (type === 'r1_power_off') {
+                links.filter(l => l.source === 'R1' || l.target === 'R1').forEach(l => l.status = 'down');
+                showToast('情境 ③：R1 整機斷電 → R2 接手 VRRP 10 Master', 'error');
+            }
+
+            hasRouteConvergenceBadge = (type !== 'normal');
+            updateRoutesTabBadge();
+            renderTopology(); renderInspector(); renderRoutingTab(); renderOverviewTables();
+            runPacketSimulation();
+        }
+
+        // =========================================================================
+        // 10. 畫布拖曳、縮放、側邊欄與底部收折、主題、匯出工具
+        // =========================================================================
+        function toggleDesktopSidebar() {
+            desktopSidebarOpen = !desktopSidebarOpen;
+            const drawer = document.getElementById('inspectorDrawer');
+            const lbl = document.getElementById('desktopSidebarLabel');
+            if (desktopSidebarOpen) {
+                drawer.classList.remove('lg:hidden');
+                if (lbl) lbl.textContent = '收合側欄';
+            } else {
+                drawer.classList.add('lg:hidden');
+                if (lbl) lbl.textContent = '展開側欄';
+            }
+            setTimeout(fitView, 60);
+        }
+
+        function toggleSimPanel() {
+            simResultCollapsed = !simResultCollapsed;
+            const box = document.getElementById('traceResultBox');
+            const btn = document.getElementById('btnToggleSimPanel');
+            box.classList.toggle('hidden', simResultCollapsed);
+            btn.textContent = simResultCollapsed ? '展開結果 ▴' : '收折結果 ▾';
+            setTimeout(fitView, 60);
+        }
+
+        function applyViewportTransform() {
+            viewportGroup.setAttribute('transform', `translate(${transform.x}, ${transform.y}) scale(${transform.scale})`);
+            document.getElementById('zoomPercent').textContent = `${Math.round(transform.scale * 100)}%`;
+        }
+
+        function screenToSvgCoords(clientX, clientY) {
+            const rect = svgEl.getBoundingClientRect();
+            return { x: (clientX - rect.left - transform.x) / transform.scale, y: (clientY - rect.top - transform.y) / transform.scale };
+        }
+
+        function onNodePointerDown(e, node) {
+            e.stopPropagation();
+            draggingNode = node; hasDraggedMove = false;
+            const pt = screenToSvgCoords(e.clientX, e.clientY);
+            dragOffset.x = pt.x - node.x; dragOffset.y = pt.y - node.y;
+        }
+
+        const canvasContainer = document.getElementById('canvasContainer');
+        canvasContainer.addEventListener('pointerdown', (e) => {
+            if (draggingNode) return;
+            isPanning = true; panStart.x = e.clientX - transform.x; panStart.y = e.clientY - transform.y;
+        });
+        window.addEventListener('pointermove', (e) => {
+            if (draggingNode) {
+                const pt = screenToSvgCoords(e.clientX, e.clientY);
+                const nx = Math.round(pt.x - dragOffset.x), ny = Math.round(pt.y - dragOffset.y);
+                if (Math.abs(nx - draggingNode.x) > 2 || Math.abs(ny - draggingNode.y) > 2) hasDraggedMove = true;
+                draggingNode.x = nx; draggingNode.y = ny;
+                renderTopology(); return;
+            }
+            if (isPanning) {
+                transform.x = e.clientX - panStart.x; transform.y = e.clientY - panStart.y;
+                applyViewportTransform();
+            }
+        });
+        window.addEventListener('pointerup', () => {
+            if (draggingNode) {
+                if (!hasDraggedMove) selectNode(draggingNode.id);
+                draggingNode = null;
+            }
+            isPanning = false;
+        });
+        canvasContainer.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const factor = e.deltaY < 0 ? 1.1 : 0.9;
+            const rect = svgEl.getBoundingClientRect();
+            const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+            const ns = Math.min(2.4, Math.max(0.4, transform.scale * factor));
+            const r = ns / transform.scale;
+            transform.x = mx - (mx - transform.x) * r;
+            transform.y = my - (my - transform.y) * r;
+            transform.scale = ns;
+            applyViewportTransform();
+        }, { passive: false });
+
+        function zoomCanvas(factor) {
+            const rect = svgEl.getBoundingClientRect();
+            const cx = rect.width / 2, cy = rect.height / 2;
+            const ns = Math.min(2.4, Math.max(0.4, transform.scale * factor));
+            const r = ns / transform.scale;
+            transform.x = cx - (cx - transform.x) * r;
+            transform.y = cy - (cy - transform.y) * r;
+            transform.scale = ns;
+            applyViewportTransform();
+        }
+
+        // 自動置中適應畫面 (完整涵蓋分區虛線框，並預留底部 44px 安全區給 LAB 測試列與圖例)
+        function fitView() {
+            const rect = svgEl.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+
+            const padX = showDomainZones ? 76 : 56;
+            const padY = showDomainZones ? 92 : 68;
+            const minX = Math.min(...nodes.map(n => n.x)) - padX;
+            const maxX = Math.max(...nodes.map(n => n.x)) + padX;
+            const minY = Math.min(...nodes.map(n => n.y)) - padY;
+            const maxY = Math.max(...nodes.map(n => n.y)) + padY;
+
+            const cw = maxX - minX;
+            const ch = maxY - minY;
+            const topSafe = 8;
+            const bottomSafe = 44;
+            const availW = Math.max(200, rect.width - 16);
+            const availH = Math.max(180, rect.height - topSafe - bottomSafe);
+
+            const scale = Math.min(1.18, Math.max(0.38, Math.min(availW / cw, availH / ch) * 0.98));
+            transform.scale = scale;
+            transform.x = (rect.width - cw * scale) / 2 - minX * scale;
+            transform.y = topSafe + (availH - ch * scale) / 2 - minY * scale;
+            applyViewportTransform();
+        }
+
+        function resetTopologyLayout() {
+            clearSimulation();
+            prevRoutingSnapshot = {};
+            hasRouteConvergenceBadge = false;
+            updateRoutesTabBadge();
+            nodes = JSON.parse(JSON.stringify(INITIAL_NODES));
+            links = JSON.parse(JSON.stringify(INITIAL_LINKS));
+            activeFilter = 'ALL';
+            updateFilterButtonsUI();
+            renderTopology(); renderInspector(); renderRoutingTab(); renderOverviewTables();
+            fitView();
+            showToast('已重置 LAB 版面並恢復全部連線', 'info');
+        }
+
+        function selectNode(id) {
+            selectedItem = { type: 'node', id };
+            lastSelectedNodeId = id;
+            if (activeSidebarTab !== 'routes') switchSidebarTab('inspector');
+            renderTopology(); renderInspector(); renderRoutingTab();
+        }
+
+        function selectLink(id) {
+            selectedItem = { type: 'link', id };
+            switchSidebarTab('inspector');
+            renderTopology(); renderInspector();
+        }
+
+        function setProtocolFilter(f) { activeFilter = f; updateFilterButtonsUI(); renderTopology(); }
+        function updateFilterButtonsUI() {
+            ['ALL', 'VLAN10', 'OSPF', 'VLAN20'].forEach(f => {
+                const btn = document.getElementById(`filter-${f}`);
+                if (!btn) return;
+                btn.className = f === activeFilter
+                    ? 'px-2 py-0.5 rounded-md text-[11px] font-semibold transition bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm flex items-center gap-1 whitespace-nowrap'
+                    : 'px-2 py-0.5 rounded-md text-[11px] font-medium transition flex items-center gap-1 hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 whitespace-nowrap';
+            });
+        }
+
+        function toggleDomainZones() {
+            showDomainZones = !showDomainZones;
+            document.getElementById('zoneIndicator').className = `w-1.5 h-1.5 rounded-full ${showDomainZones ? 'bg-emerald-500' : 'bg-slate-400'}`;
+            renderTopology();
+            fitView();
+        }
+
+        function toggleIpLabels() {
+            showIpLabels = !showIpLabels;
+            document.getElementById('ipLabelIndicator').className = `w-1.5 h-1.5 rounded-full ${showIpLabels ? 'bg-sky-500' : 'bg-slate-400'}`;
+            renderTopology();
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            const c = document.getElementById('canvasContainer');
+            c.classList.toggle('topology-bg-dark', isDark);
+            c.classList.toggle('topology-bg-light', !isDark);
+            document.getElementById('themeToggleLabel').textContent = isDark ? '淺色' : '深色';
+            renderTopology();
+        }
+
+        function switchSidebarTab(tabName) {
+            activeSidebarTab = tabName;
+            const activeCls = 'flex-1 py-1 px-1.5 rounded-md text-[11px] font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition whitespace-nowrap flex items-center justify-center gap-1';
+            const inactiveCls = 'flex-1 py-1 px-1.5 rounded-md text-[11px] font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition whitespace-nowrap flex items-center justify-center gap-1';
+            ['inspector', 'routes', 'overview'].forEach(k => {
+                document.getElementById(`tabContent-${k}`).classList.toggle('hidden', k !== tabName);
+                document.getElementById(`tabBtn-${k}`).className = k === tabName ? activeCls : inactiveCls;
+            });
+            if (tabName === 'routes') renderRoutingTab();
+            if (tabName === 'overview') renderOverviewTables();
+        }
+
+        function setRouteViewMode(m) { routeViewMode = m; renderRoutingTab(); }
+        function setCliSubTab(t) { cliSubTab = t; renderRoutingTab(); }
+        function setRouteProtoFilter(p) { routeProtoFilter = p; renderRoutingTab(); }
+        function onRouteSearchInput(v) {
+            routeSearchQuery = v.trim().toLowerCase();
+            renderRoutingTab();
+            const inp = document.getElementById('routeSearchInput');
+            if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+        }
+
+        function updateRoutesTabBadge() {
+            const b = document.getElementById('routesTabBadge');
+            const down = links.some(l => l.status === 'down');
+            if (b) b.classList.toggle('hidden', !(hasRouteConvergenceBadge || down));
+        }
+
+        function updateDownLinksBanner() {
+            const down = links.filter(l => l.status === 'down');
+            const banner = document.getElementById('downLinksBanner');
+            if (down.length > 0) {
+                banner.classList.remove('hidden');
+                document.getElementById('downLinksCountText').textContent = `斷線 (${down.length}): ${down.map(l => `${l.source}-${l.target}`).join(', ')}`;
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        function initSimulatorSelects() {
+            const opts = `
+                <optgroup label="終端電腦 (PC)">
+                    <option value="PC1">PC1 (10.10.10.10)</option>
+                    <option value="PC2">PC2 (10.20.20.20)</option>
+                </optgroup>
+                <optgroup label="二層交換器管理 IP (L2)">
+                    <option value="L210">L210 (10.10.10.253)</option>
+                    <option value="L220">L220 (10.20.20.253)</option>
+                </optgroup>
+                <optgroup label="核心路由器 Loopback (lo0)">
+                    <option value="R1">R1 lo0 (10.0.0.1)</option>
+                    <option value="R2">R2 lo0 (10.0.0.2)</option>
+                    <option value="R4">R4 lo0 (10.0.0.4)</option>
+                    <option value="R3">R3 lo0 (10.0.0.3)</option>
+                </optgroup>`;
+            document.getElementById('simSource').innerHTML = opts;
+            document.getElementById('simTarget').innerHTML = opts;
+            document.getElementById('simSource').value = 'PC1';
+            document.getElementById('simTarget').value = 'PC2';
+        }
+
+        function swapSimEndpoints() {
+            const s = document.getElementById('simSource'), t = document.getElementById('simTarget');
+            [s.value, t.value] = [t.value, s.value];
+            if (activeSimResult) runPacketSimulation();
+        }
+
+        function setSimEndpoint(role, id) {
+            document.getElementById(role === 'source' ? 'simSource' : 'simTarget').value = id;
+            runPacketSimulation();
+        }
+
+        function toggleMobileDrawer() {
+            document.getElementById('inspectorDrawer').classList.toggle('translate-x-full');
+        }
+
+        function copyTextFromId(elId, msg) {
+            const el = document.getElementById(elId);
+            if (!el) return;
+            const ta = document.createElement('textarea');
+            ta.value = el.textContent;
+            ta.style.position = 'fixed'; ta.style.opacity = '0';
+            document.body.appendChild(ta); ta.select();
+            try { document.execCommand('copy'); showToast(msg, 'success'); }
+            catch (err) { showToast('複製失敗，請手動選取', 'warn'); }
+            document.body.removeChild(ta);
+        }
+
+        function exportSVG() {
+            const clone = svgEl.cloneNode(true);
+            const minX = Math.min(...nodes.map(n => n.x)) - 105;
+            const maxX = Math.max(...nodes.map(n => n.x)) + 105;
+            const minY = Math.min(...nodes.map(n => n.y)) - 115;
+            const maxY = Math.max(...nodes.map(n => n.y)) + 115;
+            const w = maxX - minX, h = maxY - minY;
+            const vp = clone.querySelector('#viewportGroup');
+            if (vp) vp.removeAttribute('transform');
+            const bg = document.createElementNS(SVG_NS, 'rect');
+            bg.setAttribute('x', minX); bg.setAttribute('y', minY);
+            bg.setAttribute('width', w); bg.setAttribute('height', h);
+            bg.setAttribute('fill', isDarkMode() ? '#0b1120' : '#f8fafc');
+            clone.insertBefore(bg, clone.firstChild);
+            clone.setAttribute('viewBox', `${minX} ${minY} ${w} ${h}`);
+            clone.setAttribute('width', w); clone.setAttribute('height', h);
+
+            const str = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
+            const url = URL.createObjectURL(new Blob([str], { type: 'image/svg+xml;charset=utf-8' }));
+            const a = document.createElement('a'); a.href = url; a.download = 'ospf_vrrp_exos_topology.svg';
+            document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+            showToast('已匯出純色背景向量 SVG 架構圖', 'success');
+        }
+
+        function downloadStandaloneHTML() {
+            const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+            const a = document.createElement('a'); a.href = url; a.download = 'ospf_vrrp_exos_lab.html';
+            document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+            showToast('已下載獨立互動網頁 (.html)', 'success');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const cls = type === 'success' ? 'bg-emerald-600 text-white' : (type === 'warn' ? 'bg-amber-500 text-slate-950' : (type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-800 text-white border border-slate-700'));
+            toast.className = `px-3 py-1.5 rounded-lg shadow-lg text-[11.5px] font-semibold pointer-events-auto transition-all duration-300 ${cls}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0'; toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+
+        // =========================================================================
+        // 11. 啟動初始化
+        // =========================================================================
+        window.addEventListener('load', () => {
+            initSimulatorSelects();
+            renderTopology();
+            switchSidebarTab('inspector');
+            renderInspector();
+            renderRoutingTab();
+            renderOverviewTables();
+            fitView();
+            setTimeout(() => runPacketSimulation(), 300);
+        });
+        window.addEventListener('resize', fitView);
+    </script>
+</body>
+</html>
