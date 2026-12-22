@@ -2576,7 +2576,7 @@
       const LINK_GEO = {
         L12: { ax: 410, ay: 168, bx: 188, by: 426, pa: { x: 312, y: 222 }, pb: { x: 194, y: 372 }, mid: { x: 298, y: 296 } },
         L13: { ax: 550, ay: 168, bx: 772, by: 426, pa: { x: 648, y: 222 }, pb: { x: 766, y: 372 }, mid: { x: 662, y: 296 } },
-        L23: { ax: 272, ay: 485, bx: 688, by: 485, pa: { x: 342, y: 485 }, pb: { x: 618, y: 485 }, mid: { x: 480, y: 432 } },
+        L23: { ax: 272, ay: 485, bx: 688, by: 485, pa: { x: 346, y: 485 }, pb: { x: 614, y: 485 }, mid: { x: 480, y: 432 } },
       };
 
       let out = '';
@@ -2642,27 +2642,36 @@
         }
         out += `<line x1="${g.ax}" y1="${g.ay}" x2="${g.bx}" y2="${g.by}" stroke="${stroke}" stroke-width="${sw}"${dash ? ` stroke-dasharray="${dash}"` : ''} stroke-linecap="round"${interactive && res.hasLoop ? ' class="storm-ring"' : ''}/>`;
 
-        // BPDU flow indicator line
+        // BPDU flow indicator line (positioned in guaranteed clear corridors with >=19px clearance from all badges)
         if (showBpdu && up && !anyDisabled && !isMismatch && !res.hasLoop) {
           const aIsDp = ra.role === 'DESG';
           const x1 = aIsDp ? g.ax : g.bx, y1 = aIsDp ? g.ay : g.by;
           const x2 = aIsDp ? g.bx : g.ax, y2 = aIsDp ? g.by : g.ay;
-          const mx1 = x1 + (x2 - x1) * 0.34, my1 = y1 + (y2 - y1) * 0.34;
-          const mx2 = x1 + (x2 - x1) * 0.66, my2 = y1 + (y2 - y1) * 0.66;
+          const t1 = l.id === 'L23' ? 0.38 : 0.35;
+          const t2 = l.id === 'L23' ? 0.62 : 0.65;
+          const mx1 = x1 + (x2 - x1) * t1, my1 = y1 + (y2 - y1) * t1;
+          const mx2 = x1 + (x2 - x1) * t2, my2 = y1 + (y2 - y1) * t2;
           let ox = 0, oy = 0;
-          if (l.id === 'L23') { oy = 36; }
-          else {
+          if (l.id === 'L23') {
+            oy = 40;
+          } else {
             const ldx = g.bx - g.ax, ldy = g.by - g.ay, llen = Math.hypot(ldx, ldy) || 1;
-            const sign = l.id === 'L12' ? 1 : -1;
-            ox = (-ldy / llen) * 26 * sign;
-            oy = (ldx / llen) * 26 * sign;
+            // Offset toward the open interior of the triangle so it never touches port or midpoint badges
+            const sign = l.id === 'L12' ? -1 : 1;
+            ox = (-ldy / llen) * 80 * sign;
+            oy = (ldx / llen) * 80 * sign;
           }
           out += `<line x1="${(mx1 + ox).toFixed(1)}" y1="${(my1 + oy).toFixed(1)}" x2="${(mx2 + ox).toFixed(1)}" y2="${(my2 + oy).toFixed(1)}" stroke="${pal.blue}" stroke-width="2.2" marker-end="url(#arr-bpdu)"${interactive ? ' class="bpdu-flow"' : ' stroke-dasharray="6 4"'}/>`;
         } else if (showBpdu && up && anyDisabled && !res.hasLoop && state.disabledBpduMode === 'transparent') {
           const dx = g.bx - g.ax, dy = g.by - g.ay, llen = Math.hypot(dx, dy) || 1;
           let ox = 0, oy = 0;
-          if (l.id === 'L23') { oy = 36; }
-          else { const sign = l.id === 'L12' ? 1 : -1; ox = (-dy / llen) * 26 * sign; oy = (dx / llen) * 26 * sign; }
+          if (l.id === 'L23') {
+            oy = 40;
+          } else {
+            const sign = l.id === 'L12' ? -1 : 1;
+            ox = (-dy / llen) * 80 * sign;
+            oy = (dx / llen) * 80 * sign;
+          }
           const mx1 = g.ax + dx * 0.38, my1 = g.ay + dy * 0.38;
           const mx2 = g.ax + dx * 0.62, my2 = g.ay + dy * 0.62;
           out += `<line x1="${(mx1 + ox).toFixed(1)}" y1="${(my1 + oy).toFixed(1)}" x2="${(mx2 + ox).toFixed(1)}" y2="${(my2 + oy).toFixed(1)}" stroke="${pal.cyan}" stroke-width="1.8" stroke-dasharray="4 4"/>`;
@@ -2721,11 +2730,11 @@
           const swAttr = isTarget ? '2.4' : '1.5';
           const subTxt = isNoStp
             ? (state.disabledBpduMode === 'transparent' ? 'BPDU:透傳' : 'BPDU:丟棄')
-            : `C:${info.cost >= 1000000 ? (info.cost / 1000000) + 'M' : info.cost.toLocaleString()} P:${state.switches[end.sw].ports[end.port].prio}`;
+            : `C:${info.cost.toLocaleString()} P:${state.switches[end.sw].ports[end.port].prio}`;
 
           const pClick = interactive ? ` class="port-hit" onclick="applyBlockTarget('${end.sw}','${end.port}')"` : '';
           out += `<g${pClick}>`;
-          out += `<rect x="${pos.x - 56}" y="${pos.y - 24}" width="112" height="48" rx="8" fill="${badgeFill}" stroke="${badgeStroke}" stroke-width="${swAttr}"${dashBadge}/>`;
+          out += `<rect x="${pos.x - 62}" y="${pos.y - 24}" width="124" height="48" rx="8" fill="${badgeFill}" stroke="${badgeStroke}" stroke-width="${swAttr}"${dashBadge}/>`;
           out += `<text x="${pos.x}" y="${pos.y - 7}" text-anchor="middle" fill="${pal.text}" font-family="${MONO}" font-size="11.2" font-weight="700">${esc(dispPort(end.sw, end.port))}</text>`;
           out += `<text x="${pos.x}" y="${pos.y + 8}" text-anchor="middle" fill="${roleColor}" font-family="${MONO}" font-size="10.2" font-weight="700">${info.role} / ${info.state}</text>`;
           out += `<text x="${pos.x}" y="${pos.y + 20}" text-anchor="middle" fill="${pal.sub}" font-family="${MONO}" font-size="9.2">${esc(subTxt)}</text>`;
