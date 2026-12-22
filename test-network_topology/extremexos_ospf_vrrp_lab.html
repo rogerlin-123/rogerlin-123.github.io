@@ -4,6 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ExtremeXOS 企業網路 LAB 互動架構圖 (OSPF + VRRP)</title>
+    <meta name="description" content="ExtremeXOS OSPF + VRRP 互動式 LAB：點節點查 EXOS 指令與路由表、點線路看詳情並切換模擬斷線，搭配 VRRP Tracking、OSPF Passive 開關與 Ping 模擬觀察故障收斂。">
+    <meta property="og:title" content="ExtremeXOS 企業網路 LAB 互動架構圖 (OSPF + VRRP)">
+    <meta property="og:description" content="互動模擬 ExtremeXOS OSPF 路由、VRRP Master/Backup 切換、Tracking 與 Passive 開關，以及斷線故障情境下的 Ping 路徑。">
+    <meta property="og:type" content="website">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23059669'/%3E%3Ccircle cx='20' cy='20' r='7' fill='white'/%3E%3Ccircle cx='44' cy='20' r='7' fill='%23bae6fd'/%3E%3Ccircle cx='32' cy='45' r='7' fill='%23ddd6fe'/%3E%3Cpath d='M26 24 L29 39 M38 24 L35 39 M27 20 L37 20' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+    <script>try{if(localStorage.getItem('exos-lab-theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
     <!-- Tailwind CSS: precompiled 2026-12-19 (原 Play CDN 改為內嵌,離線/CDN 不通也完整渲染) -->
     <style id="tw-precompiled">
 *,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:Inter,Noto Sans TC,sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:JetBrains Mono,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.\!container{width:100%!important}.container{width:100%}@media (min-width:640px){.\!container{max-width:640px!important}.container{max-width:640px}}@media (min-width:768px){.\!container{max-width:768px!important}.container{max-width:768px}}@media (min-width:1024px){.\!container{max-width:1024px!important}.container{max-width:1024px}}@media (min-width:1280px){.\!container{max-width:1280px!important}.container{max-width:1280px}}@media (min-width:1536px){.\!container{max-width:1536px!important}.container{max-width:1536px}}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-y-11{top:2.75rem;bottom:2.75rem}.bottom-2{bottom:.5rem}.bottom-5{bottom:1.25rem}.left-2\.5{left:.625rem}.right-0{right:0}.right-2\.5{right:.625rem}.right-5{right:1.25rem}.z-20{z-index:20}.z-30{z-index:30}.z-50{z-index:50}.mx-0\.5{margin-left:.125rem;margin-right:.125rem}.mx-auto{margin-left:auto;margin-right:auto}.mb-1{margin-bottom:.25rem}.mb-1\.5{margin-bottom:.375rem}.mb-2{margin-bottom:.5rem}.ml-0\.5{margin-left:.125rem}.ml-1\.5{margin-left:.375rem}.ml-2{margin-left:.5rem}.mr-0\.5{margin-right:.125rem}.mr-1{margin-right:.25rem}.mt-0\.5{margin-top:.125rem}.mt-1\.5{margin-top:.375rem}.mt-2{margin-top:.5rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.grid{display:grid}.hidden{display:none}.h-1\.5{height:.375rem}.h-11{height:2.75rem}.h-2{height:.5rem}.h-3{height:.75rem}.h-3\.5{height:.875rem}.h-4{height:1rem}.h-7{height:1.75rem}.h-full{height:100%}.h-screen{height:100vh}.min-h-0{min-height:0}.min-h-\[34px\]{min-height:34px}.w-1\.5{width:.375rem}.w-2{width:.5rem}.w-3{width:.75rem}.w-3\.5{width:.875rem}.w-4{width:1rem}.w-7{width:1.75rem}.w-80{width:20rem}.w-full{width:100%}.w-px{width:1px}.min-w-0{min-width:0}.min-w-\[38px\]{min-width:38px}.max-w-7xl{max-width:80rem}.max-w-\[148px\]{max-width:148px}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.border-collapse{border-collapse:collapse}.translate-x-full{--tw-translate-x:100%}.transform,.translate-x-full{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes ping{75%,to{transform:scale(2);opacity:0}}.animate-ping{animation:ping 1s cubic-bezier(0,0,.2,1) infinite}.cursor-grab{cursor:grab}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;-moz-user-select:none;user-select:none}.select-text{-webkit-user-select:text;-moz-user-select:text;user-select:text}.resize{resize:both}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.flex-nowrap{flex-wrap:nowrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-0\.5{gap:.125rem}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.divide-y>:not([hidden])~:not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px*(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px*var(--tw-divide-y-reverse))}.divide-slate-200>:not([hidden])~:not([hidden]){--tw-divide-opacity:1;border-color:rgb(226 232 240/var(--tw-divide-opacity,1))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis}.truncate,.whitespace-nowrap{white-space:nowrap}.rounded{border-radius:.25rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-md{border-radius:.375rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-l{border-left-width:1px}.border-r{border-right-width:1px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-amber-500\/30{border-color:rgba(245,158,11,.3)}.border-amber-500\/40{border-color:rgba(245,158,11,.4)}.border-amber-500\/50{border-color:rgba(245,158,11,.5)}.border-emerald-500\/25{border-color:rgba(16,185,129,.25)}.border-emerald-500\/30{border-color:rgba(16,185,129,.3)}.border-emerald-500\/40{border-color:rgba(16,185,129,.4)}.border-emerald-600{--tw-border-opacity:1;border-color:rgb(5 150 105/var(--tw-border-opacity,1))}.border-indigo-500\/30{border-color:rgba(99,102,241,.3)}.border-rose-500\/20{border-color:rgba(244,63,94,.2)}.border-rose-500\/30{border-color:rgba(244,63,94,.3)}.border-rose-500\/40{border-color:rgba(244,63,94,.4)}.border-sky-500\/30{border-color:rgba(14,165,233,.3)}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240/var(--tw-border-opacity,1))}.border-slate-200\/80{border-color:rgba(226,232,240,.8)}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225/var(--tw-border-opacity,1))}.border-slate-500\/30{border-color:rgba(100,116,139,.3)}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85/var(--tw-border-opacity,1))}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59/var(--tw-border-opacity,1))}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11/var(--tw-bg-opacity,1))}.bg-amber-500\/10{background-color:rgba(245,158,11,.1)}.bg-amber-500\/15{background-color:rgba(245,158,11,.15)}.bg-amber-500\/20{background-color:rgba(245,158,11,.2)}.bg-amber-500\/25{background-color:rgba(245,158,11,.25)}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129/var(--tw-bg-opacity,1))}.bg-emerald-500\/10{background-color:rgba(16,185,129,.1)}.bg-emerald-500\/15{background-color:rgba(16,185,129,.15)}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105/var(--tw-bg-opacity,1))}.bg-indigo-500\/15{background-color:rgba(99,102,241,.15)}.bg-indigo-600{--tw-bg-opacity:1;background-color:rgb(79 70 229/var(--tw-bg-opacity,1))}.bg-rose-500{--tw-bg-opacity:1;background-color:rgb(244 63 94/var(--tw-bg-opacity,1))}.bg-rose-500\/10{background-color:rgba(244,63,94,.1)}.bg-rose-500\/15{background-color:rgba(244,63,94,.15)}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72/var(--tw-bg-opacity,1))}.bg-rose-600\/95{background-color:rgba(225,29,72,.95)}.bg-sky-500{--tw-bg-opacity:1;background-color:rgb(14 165 233/var(--tw-bg-opacity,1))}.bg-sky-500\/10{background-color:rgba(14,165,233,.1)}.bg-sky-500\/15{background-color:rgba(14,165,233,.15)}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249/var(--tw-bg-opacity,1))}.bg-slate-100\/90{background-color:rgba(241,245,249,.9)}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240/var(--tw-bg-opacity,1))}.bg-slate-200\/60{background-color:rgba(226,232,240,.6)}.bg-slate-200\/70{background-color:rgba(226,232,240,.7)}.bg-slate-200\/80{background-color:rgba(226,232,240,.8)}.bg-slate-300{--tw-bg-opacity:1;background-color:rgb(203 213 225/var(--tw-bg-opacity,1))}.bg-slate-400{--tw-bg-opacity:1;background-color:rgb(148 163 184/var(--tw-bg-opacity,1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252/var(--tw-bg-opacity,1))}.bg-slate-50\/90{background-color:rgba(248,250,252,.9)}.bg-slate-500\/15{background-color:rgba(100,116,139,.15)}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(2 6 23/var(--tw-bg-opacity,1))}.bg-violet-500{--tw-bg-opacity:1;background-color:rgb(139 92 246/var(--tw-bg-opacity,1))}.bg-violet-500\/10{background-color:rgba(139,92,246,.1)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.bg-white\/95{background-color:hsla(0,0%,100%,.95)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right,var(--tw-gradient-stops))}.from-emerald-500{--tw-gradient-from:#10b981 var(--tw-gradient-from-position);--tw-gradient-to:rgba(16,185,129,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-slate-100{--tw-gradient-from:#f1f5f9 var(--tw-gradient-from-position);--tw-gradient-to:rgba(241,245,249,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.to-sky-600{--tw-gradient-to:#0284c7 var(--tw-gradient-to-position)}.to-slate-50{--tw-gradient-to:#f8fafc var(--tw-gradient-to-position)}.p-0\.5{padding:.125rem}.p-1{padding:.25rem}.p-1\.5{padding:.375rem}.p-2{padding:.5rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.pl-1{padding-left:.25rem}.pr-2{padding-right:.5rem}.pt-2{padding-top:.5rem}.text-left{text-align:left}.text-center{text-align:center}.align-top{vertical-align:top}.font-mono{font-family:JetBrains Mono,monospace}.font-sans{font-family:Inter,Noto Sans TC,sans-serif}.text-\[10\.2px\]{font-size:10.2px}.text-\[10\.5px\]{font-size:10.5px}.text-\[10px\]{font-size:10px}.text-\[11\.5px\]{font-size:11.5px}.text-\[11px\]{font-size:11px}.text-\[8\.5px\]{font-size:8.5px}.text-\[8px\]{font-size:8px}.text-\[9\.5px\]{font-size:9.5px}.text-\[9\.8px\]{font-size:9.8px}.text-\[9px\]{font-size:9px}.text-base{font-size:1rem;line-height:1.5rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-.025em}.tracking-wider{letter-spacing:.05em}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36/var(--tw-text-opacity,1))}.text-amber-500{--tw-text-opacity:1;color:rgb(245 158 11/var(--tw-text-opacity,1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6/var(--tw-text-opacity,1))}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9/var(--tw-text-opacity,1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.text-emerald-500{--tw-text-opacity:1;color:rgb(16 185 129/var(--tw-text-opacity,1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105/var(--tw-text-opacity,1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87/var(--tw-text-opacity,1))}.text-indigo-500{--tw-text-opacity:1;color:rgb(99 102 241/var(--tw-text-opacity,1))}.text-indigo-600{--tw-text-opacity:1;color:rgb(79 70 229/var(--tw-text-opacity,1))}.text-rose-500{--tw-text-opacity:1;color:rgb(244 63 94/var(--tw-text-opacity,1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72/var(--tw-text-opacity,1))}.text-rose-700{--tw-text-opacity:1;color:rgb(190 18 60/var(--tw-text-opacity,1))}.text-sky-500{--tw-text-opacity:1;color:rgb(14 165 233/var(--tw-text-opacity,1))}.text-sky-600{--tw-text-opacity:1;color:rgb(2 132 199/var(--tw-text-opacity,1))}.text-slate-100{--tw-text-opacity:1;color:rgb(241 245 249/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105/var(--tw-text-opacity,1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85/var(--tw-text-opacity,1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59/var(--tw-text-opacity,1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42/var(--tw-text-opacity,1))}.text-slate-950{--tw-text-opacity:1;color:rgb(2 6 23/var(--tw-text-opacity,1))}.text-violet-500{--tw-text-opacity:1;color:rgb(139 92 246/var(--tw-text-opacity,1))}.text-violet-600{--tw-text-opacity:1;color:rgb(124 58 237/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.underline{text-decoration-line:underline}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgba(0,0,0,.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color)}.shadow-2xl,.shadow-lg{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color)}.shadow-md{--tw-shadow:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color),0 2px 4px -2px var(--tw-shadow-color)}.shadow-md,.shadow-sm{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgba(0,0,0,.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color)}.shadow-emerald-500\/20{--tw-shadow-color:rgba(16,185,129,.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-indigo-500\/20{--tw-shadow-color:rgba(99,102,241,.2);--tw-shadow:var(--tw-shadow-colored)}.ring{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.blur{--tw-blur:blur(8px)}.blur,.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px)}.backdrop-blur-md,.backdrop-blur-sm{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-200{transition-duration:.2s}.duration-300{transition-duration:.3s}.ease-in-out{transition-timing-function:cubic-bezier(.4,0,.2,1)}.hover\:border-emerald-500\/50:hover{border-color:rgba(16,185,129,.5)}.hover\:border-rose-500\/50:hover{border-color:rgba(244,63,94,.5)}.hover\:border-sky-500\/50:hover{border-color:rgba(14,165,233,.5)}.hover\:bg-amber-500\/15:hover{background-color:rgba(245,158,11,.15)}.hover\:bg-amber-500\/25:hover{background-color:rgba(245,158,11,.25)}.hover\:bg-emerald-500:hover{--tw-bg-opacity:1;background-color:rgb(16 185 129/var(--tw-bg-opacity,1))}.hover\:bg-emerald-500\/10:hover{background-color:rgba(16,185,129,.1)}.hover\:bg-emerald-500\/15:hover{background-color:rgba(16,185,129,.15)}.hover\:bg-emerald-500\/20:hover{background-color:rgba(16,185,129,.2)}.hover\:bg-emerald-500\/25:hover{background-color:rgba(16,185,129,.25)}.hover\:bg-indigo-500:hover{--tw-bg-opacity:1;background-color:rgb(99 102 241/var(--tw-bg-opacity,1))}.hover\:bg-indigo-500\/10:hover{background-color:rgba(99,102,241,.1)}.hover\:bg-rose-500:hover{--tw-bg-opacity:1;background-color:rgb(244 63 94/var(--tw-bg-opacity,1))}.hover\:bg-rose-500\/10:hover{background-color:rgba(244,63,94,.1)}.hover\:bg-rose-500\/15:hover{background-color:rgba(244,63,94,.15)}.hover\:bg-rose-500\/20:hover{background-color:rgba(244,63,94,.2)}.hover\:bg-sky-500\/10:hover{background-color:rgba(14,165,233,.1)}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249/var(--tw-bg-opacity,1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240/var(--tw-bg-opacity,1))}.hover\:bg-slate-50:hover{--tw-bg-opacity:1;background-color:rgb(248 250 252/var(--tw-bg-opacity,1))}.hover\:bg-violet-500\/10:hover{background-color:rgba(139,92,246,.1)}.hover\:bg-white:hover{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.hover\:text-amber-600:hover{--tw-text-opacity:1;color:rgb(217 119 6/var(--tw-text-opacity,1))}.hover\:text-emerald-500:hover{--tw-text-opacity:1;color:rgb(16 185 129/var(--tw-text-opacity,1))}.hover\:text-emerald-600:hover{--tw-text-opacity:1;color:rgb(5 150 105/var(--tw-text-opacity,1))}.hover\:text-rose-100:hover{--tw-text-opacity:1;color:rgb(255 228 230/var(--tw-text-opacity,1))}.hover\:text-rose-500:hover{--tw-text-opacity:1;color:rgb(244 63 94/var(--tw-text-opacity,1))}.hover\:text-rose-600:hover{--tw-text-opacity:1;color:rgb(225 29 72/var(--tw-text-opacity,1))}.hover\:text-slate-900:hover{--tw-text-opacity:1;color:rgb(15 23 42/var(--tw-text-opacity,1))}.hover\:underline:hover{text-decoration-line:underline}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.focus\:ring-emerald-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(16 185 129/var(--tw-ring-opacity,1))}.active\:cursor-grabbing:active{cursor:grabbing}.dark\:block:is(.dark *){display:block}.dark\:hidden:is(.dark *){display:none}.dark\:divide-slate-800:is(.dark *)>:not([hidden])~:not([hidden]){--tw-divide-opacity:1;border-color:rgb(30 41 59/var(--tw-divide-opacity,1))}.dark\:border-slate-700:is(.dark *){--tw-border-opacity:1;border-color:rgb(51 65 85/var(--tw-border-opacity,1))}.dark\:border-slate-700\/60:is(.dark *){border-color:rgba(51,65,85,.6)}.dark\:border-slate-700\/70:is(.dark *){border-color:rgba(51,65,85,.7)}.dark\:border-slate-700\/80:is(.dark *){border-color:rgba(51,65,85,.8)}.dark\:border-slate-800:is(.dark *){--tw-border-opacity:1;border-color:rgb(30 41 59/var(--tw-border-opacity,1))}.dark\:bg-amber-500\/15:is(.dark *){background-color:rgba(245,158,11,.15)}.dark\:bg-slate-700:is(.dark *){--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.dark\:bg-slate-700\/80:is(.dark *){background-color:rgba(51,65,85,.8)}.dark\:bg-slate-800:is(.dark *){--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.dark\:bg-slate-800\/40:is(.dark *){background-color:rgba(30,41,59,.4)}.dark\:bg-slate-800\/60:is(.dark *){background-color:rgba(30,41,59,.6)}.dark\:bg-slate-800\/70:is(.dark *){background-color:rgba(30,41,59,.7)}.dark\:bg-slate-800\/80:is(.dark *){background-color:rgba(30,41,59,.8)}.dark\:bg-slate-800\/90:is(.dark *){background-color:rgba(30,41,59,.9)}.dark\:bg-slate-900:is(.dark *){--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.dark\:bg-slate-900\/80:is(.dark *){background-color:rgba(15,23,42,.8)}.dark\:bg-slate-900\/95:is(.dark *){background-color:rgba(15,23,42,.95)}.dark\:bg-slate-950:is(.dark *){--tw-bg-opacity:1;background-color:rgb(2 6 23/var(--tw-bg-opacity,1))}.dark\:bg-slate-950\/80:is(.dark *){background-color:rgba(2,6,23,.8)}.dark\:bg-white:is(.dark *){--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.dark\:from-slate-800\/90:is(.dark *){--tw-gradient-from:rgba(30,41,59,.9) var(--tw-gradient-from-position);--tw-gradient-to:rgba(30,41,59,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.dark\:to-slate-900:is(.dark *){--tw-gradient-to:#0f172a var(--tw-gradient-to-position)}.dark\:text-amber-300:is(.dark *){--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.dark\:text-amber-400:is(.dark *){--tw-text-opacity:1;color:rgb(251 191 36/var(--tw-text-opacity,1))}.dark\:text-emerald-300:is(.dark *){--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.dark\:text-emerald-400:is(.dark *){--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.dark\:text-indigo-300:is(.dark *){--tw-text-opacity:1;color:rgb(165 180 252/var(--tw-text-opacity,1))}.dark\:text-indigo-400:is(.dark *){--tw-text-opacity:1;color:rgb(129 140 248/var(--tw-text-opacity,1))}.dark\:text-rose-300:is(.dark *){--tw-text-opacity:1;color:rgb(253 164 175/var(--tw-text-opacity,1))}.dark\:text-rose-400:is(.dark *){--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.dark\:text-sky-300:is(.dark *){--tw-text-opacity:1;color:rgb(125 211 252/var(--tw-text-opacity,1))}.dark\:text-sky-400:is(.dark *){--tw-text-opacity:1;color:rgb(56 189 248/var(--tw-text-opacity,1))}.dark\:text-slate-100:is(.dark *){--tw-text-opacity:1;color:rgb(241 245 249/var(--tw-text-opacity,1))}.dark\:text-slate-200:is(.dark *){--tw-text-opacity:1;color:rgb(226 232 240/var(--tw-text-opacity,1))}.dark\:text-slate-300:is(.dark *){--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.dark\:text-slate-400:is(.dark *){--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.dark\:text-slate-900:is(.dark *){--tw-text-opacity:1;color:rgb(15 23 42/var(--tw-text-opacity,1))}.dark\:text-violet-400:is(.dark *){--tw-text-opacity:1;color:rgb(167 139 250/var(--tw-text-opacity,1))}.dark\:text-white:is(.dark *){--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.dark\:hover\:bg-slate-700:hover:is(.dark *){--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.dark\:hover\:bg-slate-800:hover:is(.dark *){--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.dark\:hover\:bg-slate-800\/50:hover:is(.dark *){background-color:rgba(30,41,59,.5)}.dark\:hover\:bg-slate-800\/60:hover:is(.dark *){background-color:rgba(30,41,59,.6)}.dark\:hover\:text-amber-400:hover:is(.dark *){--tw-text-opacity:1;color:rgb(251 191 36/var(--tw-text-opacity,1))}.dark\:hover\:text-emerald-400:hover:is(.dark *){--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.dark\:hover\:text-rose-400:hover:is(.dark *){--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.dark\:hover\:text-white:hover:is(.dark *){--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}@media (min-width:640px){.sm\:inline{display:inline}.sm\:inline-flex{display:inline-flex}.sm\:w-\[340px\]{width:340px}.sm\:gap-1\.5{gap:.375rem}.sm\:px-3{padding-left:.75rem;padding-right:.75rem}.sm\:text-sm{font-size:.875rem;line-height:1.25rem}}@media (min-width:768px){.md\:inline{display:inline}}@media (min-width:1024px){.lg\:static{position:static}.lg\:inset-auto{inset:auto}.lg\:flex{display:flex}.lg\:hidden{display:none}.lg\:translate-x-0{--tw-translate-x:0px;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.lg\:shadow-none{--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}}@media (min-width:1280px){.xl\:flex{display:flex}}
@@ -81,13 +88,95 @@
             60% { stroke-opacity: 0.25; stroke-width: 8px; }
             100% { stroke-opacity: 0.95; stroke-width: 3px; }
         }
+
+        /* [優化] 觸控/點擊目標：工具列、LAB、Ping 控制項最小高度 32px（header 44px 內仍放得下） */
+        header button,
+        main > div:first-child button,
+        #canvasContainer button,
+        #simSection button,
+        #simSection select { min-height: 32px; }
+        #canvasContainer .lab-scenario-bar button {
+            font-size: 10px;
+            display: inline-flex; align-items: center;
+            min-height: 0; padding-top: 2px; padding-bottom: 2px; line-height: 1.4;
+        }
+        /* 左下 Lab 列與右下圖例：字體與外框高度一致 */
+        #canvasContainer .lab-scenario-bar,
+        #canvasContainer .canvas-legend,
+        #downLinksBanner {
+            font-size: 10px; line-height: 1.4;
+            height: 30px; box-sizing: border-box;
+            padding-top: 0; padding-bottom: 0;
+            align-items: center;
+        }
+        #downLinksBanner button { min-height: 0; font-size: 10px; }
+
+        /* [優化] Ping 結果字級 >= 12px；端點變更後尚未重送的 stale 狀態 */
+        #traceResultBox { font-size: 12.5px; line-height: 1.5; }
+        #traceResultBox.ping-stale { opacity: 0.55; filter: saturate(0.55); }
+        #traceResultBox.ping-stale::before {
+            content: "⚠ 尚未更新：Ping 端點已變更，請按「發送 Ping」重新測試";
+            display: block; font-weight: 700; color: #d97706;
+        }
+        .dark #traceResultBox.ping-stale::before { color: #fbbf24; }
+
+        /* [優化] 右側欄頁籤內容：明顯可見的捲軸，避免 CLI 被截斷卻看不出可捲動 */
+        #tabContent-inspector, #tabContent-routes, #tabContent-overview {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(100, 116, 139, 0.75) rgba(148, 163, 184, 0.18);
+        }
+        #tabContent-inspector::-webkit-scrollbar,
+        #tabContent-routes::-webkit-scrollbar,
+        #tabContent-overview::-webkit-scrollbar { width: 10px; height: 10px; }
+        #tabContent-inspector::-webkit-scrollbar-track,
+        #tabContent-routes::-webkit-scrollbar-track,
+        #tabContent-overview::-webkit-scrollbar-track { background: rgba(148, 163, 184, 0.18); }
+        #tabContent-inspector::-webkit-scrollbar-thumb,
+        #tabContent-routes::-webkit-scrollbar-thumb,
+        #tabContent-overview::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.75);
+            border-radius: 9999px;
+            border: 2px solid transparent;
+            background-clip: padding-box;
+        }
+        #tabContent-inspector::-webkit-scrollbar-thumb:hover,
+        #tabContent-routes::-webkit-scrollbar-thumb:hover,
+        #tabContent-overview::-webkit-scrollbar-thumb:hover { background: rgba(71, 85, 105, 0.95); background-clip: padding-box; }
+
+        /* [優化] Toast 只保留最新一則，並上移避開底部 Ping 結果列與右下圖例 */
+        #toastContainer { bottom: 148px; right: 16px; max-width: min(92vw, 440px); }
+
+        /* [優化] 畫布角落操作提示（可關閉） */
+        .canvas-hint {
+            position: absolute; left: 50%; transform: translateX(-50%); bottom: 8px; z-index: 20;
+            white-space: nowrap;
+            display: flex; align-items: center; gap: 6px;
+            max-width: calc(100% - 20px);
+            padding: 4px 6px 4px 10px; border-radius: 8px;
+            font-size: 11px; line-height: 1.45;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+        }
+        #canvasContainer .canvas-hint button {
+            min-height: 24px; min-width: 24px;
+            display: inline-flex; align-items: center; justify-content: center;
+            border-radius: 6px; font-size: 13px; line-height: 1; opacity: 0.65;
+        }
+        .canvas-hint button:hover { opacity: 1; }
+        @media (max-width: 1150px) { .canvas-hint { display: none; } }
+
+        /* [優化] 尊重 prefers-reduced-motion：停用脈衝/流動動畫（Ping 封包動畫在 JS 一併略過） */
+        @media (prefers-reduced-motion: reduce) {
+            .node-selected-ring, .path-highlight-fwd, .path-highlight-rev,
+            .drop-pulse-ring, .animate-ping { animation: none !important; }
+            .net-link, .net-node { transition: none !important; }
+        }
     </style>
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased overflow-hidden h-screen flex flex-col select-none">
 
     <!-- 頂部導覽列 Header (精簡為 44px 單行) -->
     <header class="h-11 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-2.5 sm:px-3 flex items-center justify-between z-30 shrink-0 gap-2">
-        <div class="flex items-center gap-2 min-w-0" title="點擊節點查 EXOS 指令與路由表 · 點擊線路模擬斷線 · 支援 VRRP Tracking 與 OSPF Passive 開關實驗">
+        <div class="flex items-center gap-2 min-w-0" title="點節點查 EXOS 指令與路由表 · 點線路看詳情、在面板切換斷線 · 支援 VRRP Tracking 與 OSPF Passive 開關實驗">
             <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-500 to-sky-600 flex items-center justify-center shadow-sm shadow-emerald-500/20 text-white shrink-0">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path>
@@ -104,7 +193,7 @@
         <!-- 右側工具按鈕 -->
         <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <!-- 匯出 SVG -->
-            <button onclick="exportSVG()" class="px-2 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center gap-1 text-slate-700 dark:text-slate-200" title="匯出純色背景向量 SVG 架構圖">
+            <button onclick="exportSVG()" aria-label="匯出 SVG 架構圖" class="px-2 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center gap-1 text-slate-700 dark:text-slate-200" title="匯出純色背景向量 SVG 架構圖">
                 <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                 </svg>
@@ -112,7 +201,7 @@
             </button>
 
             <!-- 下載獨立 HTML -->
-            <button onclick="downloadStandaloneHTML()" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm shadow-indigo-500/20 transition flex items-center gap-1" title="下載完整獨立 HTML 檔案">
+            <button onclick="downloadStandaloneHTML()" aria-label="下載獨立 HTML 檔案" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm shadow-indigo-500/20 transition flex items-center gap-1" title="下載完整獨立 HTML 檔案">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
                 </svg>
@@ -120,7 +209,7 @@
             </button>
 
             <!-- 深淺色切換 -->
-            <button onclick="toggleTheme()" class="px-2 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center gap-1 text-slate-700 dark:text-slate-200" title="切換淺色/深色主題">
+            <button onclick="toggleTheme()" aria-label="切換淺色/深色主題" class="px-2 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center gap-1 text-slate-700 dark:text-slate-200" title="切換淺色/深色主題">
                 <svg id="iconSun" class="w-3.5 h-3.5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
                 </svg>
@@ -131,7 +220,7 @@
             </button>
 
             <!-- 桌面版右側欄收合/展開按鈕 -->
-            <button id="btnToggleDesktopSidebar" onclick="toggleDesktopSidebar()" class="hidden lg:flex px-2 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition items-center gap-1 text-slate-700 dark:text-slate-200" title="收合或展開右側資訊面板以放大畫布">
+            <button id="btnToggleDesktopSidebar" onclick="toggleDesktopSidebar()" aria-label="收合或展開右側資訊面板" class="hidden lg:flex px-2 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition items-center gap-1 text-slate-700 dark:text-slate-200" title="收合或展開右側資訊面板以放大畫布">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3h10a2 2 0 012 2v14a2 2 0 01-2 2H9m0-18H5a2 2 0 00-2 2v14a2 2 0 002 2h4m0-18v18"></path>
                 </svg>
@@ -139,7 +228,7 @@
             </button>
 
             <!-- 行動版側邊欄開關 -->
-            <button onclick="toggleMobileDrawer()" class="lg:hidden p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300" title="開啟側邊欄">
+            <button onclick="toggleMobileDrawer()" aria-label="開啟側邊欄" class="lg:hidden p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300" title="開啟側邊欄">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"></path>
                 </svg>
@@ -209,11 +298,11 @@
 
                 <!-- 右側：畫布縮放與重置工具組 -->
                 <div class="flex items-center gap-0.5 bg-slate-100/90 dark:bg-slate-800/80 p-0.5 rounded-lg shrink-0">
-                    <button onclick="zoomCanvas(1.18)" class="p-1 rounded-md hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition" title="放大">
+                    <button onclick="zoomCanvas(1.18)" aria-label="放大畫布" class="p-1 rounded-md hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition" title="放大">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
                     </button>
                     <span id="zoomPercent" class="text-[10.5px] font-mono px-1 text-slate-500 dark:text-slate-400 min-w-[38px] text-center">100%</span>
-                    <button onclick="zoomCanvas(0.85)" class="p-1 rounded-md hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition" title="縮小">
+                    <button onclick="zoomCanvas(0.85)" aria-label="縮小畫布" class="p-1 rounded-md hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition" title="縮小">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 12H6"></path></svg>
                     </button>
                     <div class="w-px h-3.5 bg-slate-300 dark:bg-slate-700 mx-0.5"></div>
@@ -264,24 +353,29 @@
                 <!-- 左下角快速實驗情境與斷線狀態提示 -->
                 <div class="absolute left-2.5 bottom-2 z-20 flex flex-wrap items-center gap-1.5 pointer-events-none">
                     <!-- 斷線狀態徽章 -->
-                    <div id="downLinksBanner" class="bg-rose-600/95 text-white px-2.5 py-1 rounded-lg shadow-md text-[10.5px] font-medium flex items-center gap-1.5 backdrop-blur-sm hidden pointer-events-auto">
+                    <div id="downLinksBanner" class="bg-rose-600/95 text-white px-2.5 py-1 rounded-lg shadow-md text-[10px] font-medium flex items-center gap-1.5 backdrop-blur-sm hidden pointer-events-auto">
                         <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
                         <span id="downLinksCountText">模擬斷線中</span>
                         <button onclick="restoreAllLinks()" class="underline font-bold ml-0.5 hover:text-rose-100">恢復</button>
                     </div>
 
                     <!-- 新手一鍵故障實驗情境 -->
-                    <div class="bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 px-2 py-1 rounded-lg shadow-sm text-[10.5px] flex flex-wrap items-center gap-1 pointer-events-auto">
-                        <span class="font-bold text-slate-500 dark:text-slate-400">LAB:</span>
+                    <div class="lab-scenario-bar bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 px-2 py-1 rounded-lg shadow-sm text-[10px] flex flex-wrap items-center gap-1 pointer-events-auto">
+                        <span class="font-bold text-slate-500 dark:text-slate-400">Lab 模擬切換：</span>
                         <button onclick="runLabScenario('normal')" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/15 hover:text-emerald-600 dark:hover:text-emerald-400 font-medium transition">正常</button>
-                        <button onclick="runLabScenario('cut_v14')" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/15 hover:text-amber-600 dark:hover:text-amber-400 font-medium transition" title="斷開 R1-R4 (vlan14)，觀察 OSPF 自動繞行下路">① 斷 vlan14</button>
-                        <button onclick="runLabScenario('r1_uplink_fail')" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400 font-medium transition" title="同時斷開 R1 的 vlan14 與 vlan12，搭配頂部 Tracking 與 V10 Passive 開關觀察黑洞、切換與髮夾彎繞送">② R1 雙上行全斷</button>
-                        <button onclick="runLabScenario('r1_power_off')" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400 font-medium transition" title="模擬整台 R1 斷電，R2 接手 VRRP Master">③ R1 整機斷電</button>
+                        <button onclick="toggleFaultPanel('power')" aria-expanded="false" id="btnFaultPower" class="px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 font-semibold transition" title="逐台切換設備斷電/復電">⚡ 逐台斷電 ▾</button>
+                        <button onclick="toggleFaultPanel('link')" aria-expanded="false" id="btnFaultLink" class="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 font-semibold transition" title="逐條切換線路斷線/恢復">✂ 逐條斷線 ▾</button>
+                        <button onclick="toggleFaultPanel('vrrp')" aria-expanded="false" id="btnFaultVrrp" class="px-1.5 py-0.5 rounded bg-violet-500/10 text-violet-600 dark:text-violet-400 hover:bg-violet-500/20 font-semibold transition" title="切換 VRRP Master / Backup（調整 priority）">⇄ Master/Backup ▾</button>
+                    </div>
+                    <div id="faultPanel" class="hidden w-full max-w-[92vw] sm:max-w-xl bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 px-2.5 py-2 rounded-lg shadow-md text-[11px] pointer-events-auto">
+                        <div id="faultPanelTitle" class="font-bold text-slate-600 dark:text-slate-300 mb-1.5"></div>
+                        <div id="faultPanelButtons" class="flex flex-wrap gap-1.5"></div>
+                        <div id="faultPanelHint" class="mt-1.5 text-slate-400">紅色＝已斷電/斷線，再按一次恢復；可同時斷多台、多條自由組合。</div>
                     </div>
                 </div>
 
                 <!-- 右下角精簡圖例 -->
-                <div class="hidden xl:flex absolute right-2.5 bottom-2 z-20 bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 px-2.5 py-1 rounded-lg shadow-sm text-[10px] items-center gap-2.5 pointer-events-none text-slate-600 dark:text-slate-300">
+                <div class="canvas-legend hidden xl:flex absolute right-2.5 bottom-2 z-20 bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 px-2.5 py-1 rounded-lg shadow-sm text-[10px] items-center gap-2.5 pointer-events-none text-slate-600 dark:text-slate-300">
                     <span class="flex items-center gap-1"><span class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono font-bold text-[9px]">P#[T]</span> Tagged</span>
                     <span class="flex items-center gap-1"><span class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono font-bold text-[9px]">P#[U]</span> Untagged</span>
                     <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> MASTER</span>
@@ -307,7 +401,7 @@
                                 <select id="simSource" class="text-[11px] font-mono rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-1.5 py-1 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 max-w-[148px]"></select>
                             </div>
 
-                            <button onclick="swapSimEndpoints()" class="p-1 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition shrink-0" title="對調來源與目的端">
+                            <button onclick="swapSimEndpoints()" aria-label="對調 Ping 來源與目的端" class="p-1 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition shrink-0" title="對調來源與目的端">
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
                                 </svg>
@@ -336,7 +430,7 @@
                     </div>
 
                     <!-- 逐跳 Traceroute 結果顯示列 -->
-                    <div id="traceResultBox" class="min-h-[34px] rounded-lg bg-slate-100/90 dark:bg-slate-950/80 border border-slate-200/80 dark:border-slate-800 px-2.5 py-1.5 flex flex-col justify-center gap-1 overflow-x-auto text-[11px]"></div>
+                    <div id="traceResultBox" class="min-h-[34px] rounded-lg bg-slate-100/90 dark:bg-slate-950/80 border border-slate-200/80 dark:border-slate-800 px-2.5 py-1.5 flex flex-col justify-center gap-1 overflow-x-auto text-xs"></div>
                 </div>
             </section>
         </main>
@@ -352,13 +446,12 @@
                     </button>
                     <button onclick="switchSidebarTab('routes')" id="tabBtn-routes" class="flex-1 py-1 px-1.5 rounded-md text-[11px] font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition whitespace-nowrap flex items-center justify-center gap-1">
                         <span>路由 / VRRP</span>
-                        <span id="routesTabBadge" class="hidden px-1 py-0.2 rounded-full text-[9px] font-bold bg-amber-500 text-slate-950 leading-tight">⚡</span>
                     </button>
                     <button onclick="switchSidebarTab('overview')" id="tabBtn-overview" class="flex-1 py-1 px-1.5 rounded-md text-[11px] font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition whitespace-nowrap flex items-center justify-center gap-1">
                         接線 / IP
                     </button>
                 </div>
-                <button onclick="toggleMobileDrawer()" class="lg:hidden ml-1.5 p-1 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <button onclick="toggleMobileDrawer()" aria-label="關閉側邊欄" class="lg:hidden ml-1.5 p-1 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
             </div>
@@ -378,7 +471,7 @@
     </div>
 
     <!-- 右下角 Toast 通知 -->
-    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+    <div id="toastContainer" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <script>
         // =========================================================================
@@ -674,9 +767,16 @@
         function getLinkById(id) { return links.find(l => l.id === id); }
         function isLinkUp(linkId) { const l = getLinkById(linkId); return l ? l.status === 'up' : false; }
 
+        // 斷電狀態獨立記錄：鄰居斷電造成鏈路 Down，不代表本機也斷電
+        const poweredOffNodes = new Set();
+        const manuallyDownLinks = new Set();
         function isNodeAllDown(nodeId) {
-            const adj = links.filter(l => l.source === nodeId || l.target === nodeId);
-            return adj.length > 0 && adj.every(l => l.status === 'down');
+            return poweredOffNodes.has(nodeId);
+        }
+        function refreshLinkStatuses() {
+            links.forEach(l => {
+                l.status = (poweredOffNodes.has(l.source) || poweredOffNodes.has(l.target) || manuallyDownLinks.has(l.id)) ? 'down' : 'up';
+            });
         }
 
         function isLanPassiveForVlan(vlanKey) {
@@ -719,11 +819,14 @@
                     const allTrackedDown = trackedStatus.every(t => !t.up);
 
                     if (!lanUp) {
+                        const poweredOff = isNodeAllDown(rId);
                         state[rId] = {
-                            state: 'INIT',
-                            reason: `${cfg.vlan} 鏈路中斷 (Link Down)`,
+                            state: poweredOff ? 'FAILED' : 'INIT',
+                            reason: poweredOff
+                                ? '整機斷電：所有介面 Down，VRRP 已失效 (FAILED)，由對端接手 VIP'
+                                : `${cfg.vlan} 鏈路中斷 (Link Down)`,
                             vrid: cfg.vrid, vip: cfg.vip, priority: cfg.priority,
-                            trackedStatus, trackFailed: false
+                            trackedStatus, trackFailed: false, poweredOff
                         };
                     } else if (vrrpTrackingEnabled && allTrackedDown) {
                         state[rId] = {
@@ -885,6 +988,272 @@ save configuration`;
             }
 
             return '';
+        }
+
+
+        // =========================================================================
+        // 4b. 多廠牌 CLI 產生器 (JUNOS EX / Cisco IOS-XE / Aruba AOS-CX)
+        //     與 EXOS 共用同一份拓撲資料，priority / Tracking / Passive 同步變化
+        // =========================================================================
+        let cliVendor = 'exos'; // 'exos' | 'junos' | 'cisco' | 'aruba'
+        const CLI_VENDORS = [
+            { k: 'exos', label: 'EXOS', title: 'ExtremeXOS (EXOS)' },
+            { k: 'junos', label: 'JUNOS', title: 'Juniper JUNOS (EX)' },
+            { k: 'cisco', label: 'CISCO', title: 'Cisco IOS-XE' },
+            { k: 'aruba', label: 'Aruba CX', title: 'Aruba AOS-CX' }
+        ];
+        function setCliVendor(v) { cliVendor = v; renderInspector(); }
+        function generateVendorCli(nodeId) {
+            if (cliVendor === 'junos') return generateJunosCli(nodeId);
+            if (cliVendor === 'cisco') return generateCiscoCli(nodeId);
+            if (cliVendor === 'aruba') return generateArubaCli(nodeId);
+            return generateExosCli(nodeId);
+        }
+        function cliNodeData(nodeId) {
+            const node = getNodeById(nodeId);
+            if (!node) return null;
+            if (node.type === 'switch') {
+                const isLeft = node.id === 'L210';
+                return { node, isSwitch: true, vlan: isLeft ? 'vlan10' : 'vlan20', vid: isLeft ? 10 : 20, taggedPorts: isLeft ? [1, 2] : [3, 4] };
+            }
+            if (node.type !== 'router') return null;
+            const v = node.vrrp;
+            const coreLinks = links.filter(l => l.protocol === 'OSPF' && (l.source === node.id || l.target === node.id));
+            const lanLink = links.find(l => (l.protocol === 'VLAN10' || l.protocol === 'VLAN20') && (l.source === node.id || l.target === node.id));
+            const portOf = l => (l.source === node.id ? l.srcPort : l.dstPort).replace(/[^0-9]/g, '');
+            const trackPorts = v.trackVlans.map(tv => {
+                const l = links.find(x => x.id === tv.linkId);
+                return { vlan: tv.vlan, vid: tv.vlan.replace('vlan', ''), port: l ? portOf(l) : '?' };
+            });
+            return {
+                node, isSwitch: false, v, coreLinks, portOf,
+                lanPort: portOf(lanLink), lanVid: v.vlan === 'vlan10' ? 10 : 20,
+                lanPassive: isLanPassiveForVlan(v.vlan.toUpperCase()),
+                trackPorts
+            };
+        }
+
+        function generateJunosCli(nodeId) {
+            const d = cliNodeData(nodeId); if (!d) return '';
+            const node = d.node;
+            if (d.isSwitch) {
+                return `# ==========================================
+# ${node.id} (Juniper EX · L2 Switch · ${d.vlan})
+# ==========================================
+set system host-name ${node.id}
+set vlans ${d.vlan} vlan-id ${d.vid}
+${d.taggedPorts.map(p => `set interfaces ge-0/0/${p} unit 0 family ethernet-switching interface-mode trunk\nset interfaces ge-0/0/${p} unit 0 family ethernet-switching vlan members ${d.vlan}`).join('\n')}
+set interfaces ge-0/0/5 unit 0 family ethernet-switching interface-mode access
+set interfaces ge-0/0/5 unit 0 family ethernet-switching vlan members ${d.vlan}
+
+# 管理 IP 與預設閘道 (指向 VRRP VIP)
+set vlans ${d.vlan} l3-interface irb.${d.vid}
+set interfaces irb unit ${d.vid} family inet address ${node.mgmtIp}
+set routing-options static route 0.0.0.0/0 next-hop ${node.gw}
+commit`;
+            }
+            const v = d.v;
+            const trunkLines = [
+                { port: d.lanPort, vlan: v.vlan },
+                ...d.coreLinks.map(l => ({ port: d.portOf(l), vlan: l.vlan }))
+            ].map(x => `set interfaces ge-0/0/${x.port} unit 0 family ethernet-switching interface-mode trunk\nset interfaces ge-0/0/${x.port} unit 0 family ethernet-switching vlan members ${x.vlan}`).join('\n');
+            const vlanLines = [
+                `set vlans ${v.vlan} vlan-id ${d.lanVid}\nset vlans ${v.vlan} l3-interface irb.${d.lanVid}`,
+                ...d.coreLinks.map(l => `set vlans ${l.vlan} vlan-id ${l.vlan.replace('vlan', '')}\nset vlans ${l.vlan} l3-interface irb.${l.vlan.replace('vlan', '')}`)
+            ].join('\n');
+            const irbLines = d.coreLinks.map(l => {
+                const myIp = l.source === node.id ? l.srcFullIp : l.dstFullIp;
+                return `set interfaces irb unit ${l.vlan.replace('vlan', '')} family inet address ${myIp}/24`;
+            }).join('\n');
+            const ospfLines = [
+                `set protocols ospf area 0.0.0.0 interface lo0.0 passive`,
+                d.lanPassive
+                    ? `set protocols ospf area 0.0.0.0 interface irb.${d.lanVid} passive`
+                    : `# [${v.vlan} Passive 已停用] 經 L2 交換器與 ${v.peer} 建立 OSPF 鄰居\nset protocols ospf area 0.0.0.0 interface irb.${d.lanVid}`,
+                ...d.coreLinks.map(l => `set protocols ospf area 0.0.0.0 interface irb.${l.vlan.replace('vlan', '')}`)
+            ].join('\n');
+            const trackLines = !vrrpTrackingEnabled
+                ? `# [Tracking 目前為停用狀態 — 可點選上方開關啟用]`
+                : (v.priority >= 200
+                    ? `# [Tracking 已啟用] 每條上行斷線扣 60，雙上行全斷 200-120=80 < 100 自動讓出 Master\n` +
+                      d.trackPorts.map(t => `set interfaces irb unit ${d.lanVid} family inet address ${node.lanIp}/24 vrrp-group ${v.vrid} track interface irb.${t.vid} priority-cost 60`).join('\n')
+                    : `# [Tracking] Backup priority 100，Junos 要求 track cost 總和 <= priority，故僅在 Master (200) 設定`);
+            return `# ==========================================
+# ${node.id} (Juniper EX · OSPF + VRRP)
+# ==========================================
+set system host-name ${node.id}
+
+# 1. Loopback 與 Router-ID
+set interfaces lo0 unit 0 family inet address ${node.loopback}
+set routing-options router-id ${node.loopbackIp}
+
+# 2. VLAN 與 Trunk Port
+${vlanLines}
+${trunkLines}
+
+# 3. IRB 介面 IP (用戶端網段 + 核心對接)
+set interfaces irb unit ${d.lanVid} family inet address ${node.lanIp}/24
+${irbLines}
+
+# 4. OSPF Area 0
+${ospfLines}
+
+# 5. VRRP group ${v.vrid} (${v.defaultRole}, Priority ${v.priority}, Preempt)
+set interfaces irb unit ${d.lanVid} family inet address ${node.lanIp}/24 vrrp-group ${v.vrid} virtual-address ${v.vip}
+set interfaces irb unit ${d.lanVid} family inet address ${node.lanIp}/24 vrrp-group ${v.vrid} priority ${v.priority}
+set interfaces irb unit ${d.lanVid} family inet address ${node.lanIp}/24 vrrp-group ${v.vrid} preempt
+set interfaces irb unit ${d.lanVid} family inet address ${node.lanIp}/24 vrrp-group ${v.vrid} accept-data
+${trackLines}
+commit`;
+        }
+
+        function generateCiscoCli(nodeId) {
+            const d = cliNodeData(nodeId); if (!d) return '';
+            const node = d.node;
+            if (d.isSwitch) {
+                return `! ==========================================
+! ${node.id} (Cisco IOS-XE · L2 Switch · ${d.vlan})
+! ==========================================
+hostname ${node.id}
+vlan ${d.vid}
+ name ${d.vlan}
+${d.taggedPorts.map(p => `interface GigabitEthernet1/0/${p}\n switchport mode trunk\n switchport trunk allowed vlan ${d.vid}`).join('\n')}
+interface GigabitEthernet1/0/5
+ switchport mode access
+ switchport access vlan ${d.vid}
+
+! 管理 IP 與預設閘道 (指向 VRRP VIP)
+interface Vlan${d.vid}
+ ip address ${node.mgmtIpOnly} 255.255.255.0
+ no shutdown
+ip default-gateway ${node.gw}
+end
+write memory`;
+            }
+            const v = d.v;
+            const trunkLines = [
+                { port: d.lanPort, vid: d.lanVid },
+                ...d.coreLinks.map(l => ({ port: d.portOf(l), vid: l.vlan.replace('vlan', '') }))
+            ].map(x => `interface GigabitEthernet1/0/${x.port}\n switchport mode trunk\n switchport trunk allowed vlan ${x.vid}`).join('\n');
+            const sviLines = d.coreLinks.map(l => {
+                const myIp = l.source === node.id ? l.srcFullIp : l.dstFullIp;
+                return `interface Vlan${l.vlan.replace('vlan', '')}\n ip address ${myIp} 255.255.255.0\n ip ospf 1 area 0\n no shutdown`;
+            }).join('\n');
+            const trackObjs = d.trackPorts.map((t, i) => ({ id: v.vrid * 10 + i + 1, ...t }));
+            const trackLines = !vrrpTrackingEnabled
+                ? `! [Tracking 目前為停用狀態 — 可點選上方開關啟用]`
+                : (v.priority >= 200
+                    ? `! [Tracking 已啟用] 每條上行斷線扣 60，雙上行全斷 200-120=80 < 100 自動讓出 Master\n` +
+                      trackObjs.map(t => `track ${t.id} interface Vlan${t.vid} line-protocol`).join('\n') + '\n' +
+                      trackObjs.map(t => ` vrrp ${v.vrid} track ${t.id} decrement 60`).join('\n')
+                    : `! [Tracking] 僅在 Master (priority 200) 設定 decrement，Backup 不設定`);
+            return `! ==========================================
+! ${node.id} (Cisco IOS-XE · OSPF + VRRP)
+! ==========================================
+hostname ${node.id}
+ip routing
+
+! 1. Loopback 與 Router-ID
+interface Loopback0
+ ip address ${node.loopbackIp} 255.255.255.255
+ ip ospf 1 area 0
+
+! 2. VLAN 與 Trunk Port
+vlan ${d.lanVid}
+ name ${v.vlan}
+${d.coreLinks.map(l => `vlan ${l.vlan.replace('vlan', '')}\n name ${l.vlan}`).join('\n')}
+${trunkLines}
+
+! 3. SVI 介面 IP (用戶端網段 + 核心對接)
+interface Vlan${d.lanVid}
+ ip address ${node.lanIp} 255.255.255.0
+ ip ospf 1 area 0
+ vrrp ${v.vrid} ip ${v.vip}
+ vrrp ${v.vrid} priority ${v.priority}
+ vrrp ${v.vrid} preempt
+${trackLines}
+ no shutdown
+${sviLines}
+
+! 4. OSPF Area 0 (lo0 與用戶端網段 Passive)
+router ospf 1
+ router-id ${node.loopbackIp}
+ passive-interface Loopback0
+${d.lanPassive ? ` passive-interface Vlan${d.lanVid}` : ` ! [${v.vlan} Passive 已停用] 經 L2 交換器與 ${v.peer} 建立 OSPF 鄰居`}
+end
+write memory`;
+        }
+
+        function generateArubaCli(nodeId) {
+            const d = cliNodeData(nodeId); if (!d) return '';
+            const node = d.node;
+            if (d.isSwitch) {
+                return `! ==========================================
+! ${node.id} (Aruba AOS-CX · L2 Switch · ${d.vlan})
+! ==========================================
+hostname ${node.id}
+vlan ${d.vid}
+    name ${d.vlan}
+${d.taggedPorts.map(p => `interface 1/1/${p}\n    no shutdown\n    no routing\n    vlan trunk native 1\n    vlan trunk allowed ${d.vid}`).join('\n')}
+interface 1/1/5
+    no shutdown
+    no routing
+    vlan access ${d.vid}
+
+! 管理 IP 與預設閘道 (指向 VRRP VIP)
+interface vlan ${d.vid}
+    no shutdown
+    ip address ${node.mgmtIp}
+ip route 0.0.0.0/0 ${node.gw}
+write memory`;
+            }
+            const v = d.v;
+            const trunkLines = [
+                { port: d.lanPort, vid: d.lanVid },
+                ...d.coreLinks.map(l => ({ port: d.portOf(l), vid: l.vlan.replace('vlan', '') }))
+            ].map(x => `interface 1/1/${x.port}\n    no shutdown\n    no routing\n    vlan trunk native 1\n    vlan trunk allowed ${x.vid}`).join('\n');
+            const sviLines = d.coreLinks.map(l => {
+                const myIp = l.source === node.id ? l.srcFullIp : l.dstFullIp;
+                return `interface vlan ${l.vlan.replace('vlan', '')}\n    no shutdown\n    ip address ${myIp}/24\n    ip ospf 1 area 0.0.0.0`;
+            }).join('\n');
+            const trackNote = vrrpTrackingEnabled
+                ? `! [Tracking] AOS-CX VRRP 無 EXOS track-mode all 等價功能；\n! 雙上行全斷防黑洞建議改用 VSX active-gateway，或以 NAE/監控調整 priority`
+                : `! [Tracking 目前為停用狀態] AOS-CX VRRP 無 track-mode all 等價功能`;
+            return `! ==========================================
+! ${node.id} (Aruba AOS-CX · OSPF + VRRP)
+! ==========================================
+hostname ${node.id}
+
+! 1. Loopback 與 Router-ID
+interface loopback 0
+    ip address ${node.loopback}
+
+! 2. VLAN 與 Trunk Port
+vlan ${d.lanVid}
+    name ${v.vlan}
+${d.coreLinks.map(l => `vlan ${l.vlan.replace('vlan', '')}\n    name ${l.vlan}`).join('\n')}
+${trunkLines}
+
+! 3. SVI 介面 IP 與 VRRP ${v.vrid} (${v.defaultRole}, Priority ${v.priority})
+interface vlan ${d.lanVid}
+    no shutdown
+    ip address ${node.lanIp}/24
+    ip ospf 1 area 0.0.0.0
+    vrrp ${v.vrid} address-family ipv4
+        address ${v.vip} primary
+        priority ${v.priority}
+        preempt
+        no shutdown
+${trackNote}
+${sviLines}
+
+! 4. OSPF Area 0 (lo0 與用戶端網段 Passive)
+router ospf 1
+    router-id ${node.loopbackIp}
+    passive-interface loopback 0
+${d.lanPassive ? `    passive-interface vlan ${d.lanVid}` : `    ! [${v.vlan} Passive 已停用] 經 L2 交換器與 ${v.peer} 建立 OSPF 鄰居`}
+    enable
+write memory`;
         }
 
         // =========================================================================
@@ -1387,7 +1756,7 @@ save configuration`;
                 const onFwd = fwdLinks.includes(link.id);
                 const onRev = revLinks.includes(link.id);
                 const isFilteredOut = activeFilter !== 'ALL' && link.protocol !== activeFilter;
-                const opacityVal = isFilteredOut ? '0.15' : '1';
+                const opacityVal = isFilteredOut ? '0.3' : '1';
 
                 const g = document.createElementNS(SVG_NS, 'g');
                 g.style.opacity = opacityVal;
@@ -1470,7 +1839,7 @@ save configuration`;
                         const cy = anchorNode.y + dirY * safeDist + shiftY;
 
                         const pill = document.createElementNS(SVG_NS, 'g');
-                        pill.style.opacity = opacityVal;
+                        pill.style.opacity = isFilteredOut ? '0.45' : '1'; // 標籤淡化下限較高，維持可讀性
                         pill.style.pointerEvents = 'none';
 
                         const bg = document.createElementNS(SVG_NS, 'rect');
@@ -1591,7 +1960,7 @@ save configuration`;
                 const g = document.createElementNS(SVG_NS, 'g');
                 g.setAttribute('transform', `translate(${node.x}, ${node.y})`);
                 g.classList.add('net-node');
-                g.style.opacity = isFilteredOut ? '0.2' : '1';
+                g.style.opacity = isFilteredOut ? '0.35' : '1';
                 g.addEventListener('pointerdown', (e) => onNodePointerDown(e, node));
 
                 if (node.type === 'router') {
@@ -1650,7 +2019,7 @@ save configuration`;
                             bg = (vs.blackholeRisk || vs.hairpinRisk) ? '#f59e0b' : '#10b981';
                             lbl = (vs.blackholeRisk || vs.hairpinRisk) ? 'MASTER ⚠' : 'MASTER';
                         } else if (vs.state === 'FAILED') {
-                            bg = '#ef4444'; lbl = 'FAILED';
+                            bg = '#ef4444'; lbl = vs.poweredOff ? 'FAILED 斷電' : 'FAILED';
                         } else if (vs.state === 'INIT') {
                             bg = '#475569'; lbl = 'INIT';
                         }
@@ -1999,10 +2368,16 @@ save configuration`;
             return { ok: false, reason: '超過最大 TTL 跳數限制', nodes: pathNodes, links: pathLinks, steps, hairpin, dropNodeId: curr };
         }
 
+        function markPingResultStale() {
+            const box = document.getElementById('traceResultBox');
+            if (box && activeSimResult) box.classList.add('ping-stale');
+        }
+
         function runPacketSimulation() {
             const srcId = document.getElementById('simSource').value;
             const dstId = document.getElementById('simTarget').value;
             const traceBox = document.getElementById('traceResultBox');
+            traceBox.classList.remove('ping-stale');
 
             if (simAnimationTimer) { cancelAnimationFrame(simAnimationTimer); simAnimationTimer = null; }
             packetsLayer.innerHTML = '';
@@ -2146,6 +2521,10 @@ save configuration`;
                 showFinalDrop();
                 return;
             }
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                showFinalDrop();
+                return;
+            }
 
             const pktGroup = document.createElementNS(SVG_NS, 'g');
             const outer = document.createElementNS(SVG_NS, 'circle');
@@ -2159,15 +2538,20 @@ save configuration`;
             pktGroup.appendChild(inner);
 
             const lbl = document.createElementNS(SVG_NS, 'text');
-            lbl.setAttribute('x', '0'); lbl.setAttribute('y', '-15');
+            lbl.setAttribute('x', '0'); lbl.setAttribute('y', '-19');
             lbl.setAttribute('text-anchor', 'middle'); lbl.setAttribute('fill', '#38bdf8');
-            lbl.setAttribute('font-size', '10'); lbl.setAttribute('font-weight', '700');
+            lbl.setAttribute('font-size', '10.5'); lbl.setAttribute('font-weight', '700');
             lbl.setAttribute('font-family', 'JetBrains Mono, monospace');
+            // 對比光暈：與 vlan10/vlan20 等標籤重疊時兩者仍可讀
+            lbl.setAttribute('stroke', isDarkMode() ? '#0b1120' : '#ffffff');
+            lbl.setAttribute('stroke-width', '4');
+            lbl.setAttribute('stroke-linejoin', 'round');
+            lbl.setAttribute('paint-order', 'stroke');
             pktGroup.appendChild(lbl);
 
             packetsLayer.appendChild(pktGroup);
 
-            const segMs = 360;
+            const segMs = 720;
             let startTime = null;
             let isReply = !hasFwdMove;
 
@@ -2214,6 +2598,7 @@ save configuration`;
             activeSimResult = null;
             activeDropMarker = null;
             renderTopology();
+            document.getElementById('traceResultBox').classList.remove('ping-stale');
             document.getElementById('traceResultBox').innerHTML =
                 `<span class="text-slate-500 dark:text-slate-400">已清除路徑高亮。可點擊任意連線或左下角 LAB 快速測試，並搭配上方 Tracking / Passive 開關觀察收斂。</span>`;
         }
@@ -2232,10 +2617,7 @@ save configuration`;
                 return `<button onclick="selectNode('${id}')" class="px-1.5 py-0.5 rounded text-[10.5px] font-mono font-bold transition border ${active ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-500/50'}">${id}</button>`;
             }).join('');
 
-            bar.innerHTML = `
-                <div class="text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1.5">快速切換設備</div>
-                <div class="flex flex-wrap gap-1">${pillsHtml}</div>
-            `;
+            bar.innerHTML = ''; bar.classList.add('hidden');
         }
 
         function renderInspector() {
@@ -2272,7 +2654,7 @@ save configuration`;
                                     <span class="text-[11px] font-mono font-semibold truncate">${node.id}(${myPort}) ↔ ${peerId}</span>
                                     <span class="text-[9.5px] px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 font-mono shrink-0">${l.vlan}</span>
                                 </div>
-                                <button onclick="toggleLinkStatus('${l.id}')" class="px-2 py-0.5 rounded text-[10.5px] font-semibold transition shrink-0 ${isUp ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20' : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25'}">
+                                <button onclick="toggleLinkStatus('${l.id}'); scheduleFaultPanelAutoClose()" class="px-2 py-0.5 rounded text-[10.5px] font-semibold transition shrink-0 ${isUp ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20' : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25'}">
                                     ${isUp ? '斷線' : '恢復'}
                                 </button>
                             </div>`;
@@ -2297,7 +2679,7 @@ save configuration`;
                         </div>`;
                     }).join('');
 
-                    const cliCode = generateExosCli(node.id);
+                    const cliCode = generateVendorCli(node.id);
 
                     container.innerHTML = `
                         <div class="rounded-xl bg-gradient-to-br from-slate-100 to-slate-50 dark:from-slate-800/90 dark:to-slate-900 border border-slate-200 dark:border-slate-700/80 p-3">
@@ -2316,19 +2698,12 @@ save configuration`;
                             <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">${node.description}</p>
                             ${vs ? `<div class="mt-2 px-2 py-1 rounded-md text-[10.5px] ${vs.blackholeRisk || vs.state === 'FAILED' ? 'bg-rose-500/10 text-rose-600 dark:text-rose-300 border border-rose-500/30' : (vs.hairpinRisk ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30' : 'bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-300')}">${vs.reason}</div>` : ''}
 
-                            <div class="mt-2 grid grid-cols-3 gap-1">
+                            <div class="mt-2 grid grid-cols-2 gap-1">
                                 <button onclick="setSimEndpoint('source', '${node.id}')" class="py-1 px-1.5 rounded-md text-[10.5px] font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-sky-500/50 transition">設為來源</button>
                                 <button onclick="setSimEndpoint('target', '${node.id}')" class="py-1 px-1.5 rounded-md text-[10.5px] font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-emerald-500/50 transition">設為目的</button>
-                                <button onclick="toggleNodePower('${node.id}')" class="py-1 px-1.5 rounded-md text-[10.5px] font-bold border transition ${allDown ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-500' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30 hover:bg-rose-500/20'}">
-                                    ${allDown ? '⚡ 恢復供電' : '⏻ 整機斷電'}
-                                </button>
                             </div>
                         </div>
 
-                        <div>
-                            <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">相鄰鏈路控制 (點擊測試斷線收斂)</h4>
-                            <div class="space-y-1">${linksControlHtml}</div>
-                        </div>
 
                         <button onclick="switchSidebarTab('routes')" class="w-full py-1.5 px-2.5 rounded-lg text-[11px] font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 transition flex items-center justify-between">
                             <span>查看 ${node.label} 即時 show iproute / VRRP / OSPF</span>
@@ -2342,10 +2717,13 @@ save configuration`;
 
                         <div>
                             <div class="flex items-center justify-between mb-1">
-                                <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">ExtremeXOS (EXOS) 設定指令</h4>
-                                <button onclick="copyTextFromId('cliCodeBlock', '已複製 ExtremeXOS 設定指令')" class="text-[10.5px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
+                                <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">${CLI_VENDORS.find(x => x.k === cliVendor).title} 設定指令</h4>
+                                <button onclick="copyTextFromId('cliCodeBlock', '已複製 ${CLI_VENDORS.find(x => x.k === cliVendor).title} 設定指令')" class="text-[10.5px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
                                     複製指令
                                 </button>
+                            </div>
+                            <div class="flex gap-1 mb-1.5" role="tablist" aria-label="設定指令廠牌">
+                                ${CLI_VENDORS.map(x => `<button onclick="setCliVendor('${x.k}')" role="tab" aria-selected="${cliVendor === x.k}" class="px-2 py-0.5 rounded-md text-[10.5px] font-semibold border transition ${cliVendor === x.k ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:bg-indigo-500/15 hover:text-indigo-600 dark:hover:text-indigo-400'}">${x.label}</button>`).join('')}
                             </div>
                             <pre id="cliCodeBlock" class="p-2.5 rounded-xl bg-slate-900 text-slate-100 font-mono text-[10.2px] leading-relaxed overflow-x-auto border border-slate-800 select-text">${cliCode}</pre>
                         </div>
@@ -2378,7 +2756,6 @@ save configuration`;
                             <button onclick="setSimEndpoint('source', '${node.id}')" class="py-1.5 px-2.5 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-emerald-500/10 transition">設為 Ping 來源</button>
                             <button onclick="setSimEndpoint('target', '${node.id}')" class="py-1.5 px-2.5 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-indigo-500/10 transition">設為 Ping 目的</button>
                         </div>
-                        ${lanLink ? `<button onclick="toggleLinkStatus('${lanLink.id}')" class="w-full py-1.5 px-2.5 rounded-lg text-[11px] font-semibold transition ${isUp ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/20' : 'bg-emerald-600 text-white hover:bg-emerald-500'}">${isUp ? '模擬拔除網路線 (Link Down)' : '插回網路線 (Link Up)'}</button>` : ''}
                     `;
                 }
             } else if (selectedItem.type === 'link') {
@@ -2435,7 +2812,7 @@ save configuration`;
             const adjBtnsHtml = adjLinks.map(l => {
                 const peer = l.source === node.id ? l.target : l.source;
                 const isUp = l.status === 'up';
-                return `<button onclick="toggleLinkStatus('${l.id}')" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold border transition flex items-center gap-1 ${isUp ? 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-rose-500/50 hover:text-rose-500' : 'bg-rose-500/15 border-rose-500/40 text-rose-500 hover:bg-emerald-500/15 hover:text-emerald-500'}">
+                return `<button onclick="toggleLinkStatus('${l.id}'); scheduleFaultPanelAutoClose()" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold border transition flex items-center gap-1 ${isUp ? 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-rose-500/50 hover:text-rose-500' : 'bg-rose-500/15 border-rose-500/40 text-rose-500 hover:bg-emerald-500/15 hover:text-emerald-500'}">
                     <span class="w-1.5 h-1.5 rounded-full ${isUp ? 'bg-emerald-500' : 'bg-rose-500 animate-ping'}"></span>
                     <span>${node.id}↔${peer}</span>
                 </button>`;
@@ -2668,33 +3045,75 @@ save configuration`;
             if (activeSimResult) runPacketSimulation();
         }
 
+        // 故障面板開啟期間先不跑封包，面板收合後才執行路徑模擬
+        function maybeRunPacketSimulation() {
+            if (typeof faultPanelMode !== 'undefined' && faultPanelMode) return;
+            if (activeSimResult) runPacketSimulation();
+        }
+
         function toggleLinkStatus(linkId) {
             const l = getLinkById(linkId);
             if (!l) return;
             snapshotRoutingTables();
-            l.status = l.status === 'up' ? 'down' : 'up';
+            if (manuallyDownLinks.has(l.id)) manuallyDownLinks.delete(l.id); else manuallyDownLinks.add(l.id);
+            refreshLinkStatuses();
             showToast(l.status === 'down' ? `模擬斷線：${l.source} ↔ ${l.target} (${l.vlan})` : `恢復連線：${l.source} ↔ ${l.target}`, l.status === 'down' ? 'warn' : 'success');
             hasRouteConvergenceBadge = true;
             updateRoutesTabBadge();
             renderTopology(); renderInspector(); renderRoutingTab(); renderOverviewTables();
-            if (activeSimResult) runPacketSimulation();
+            maybeRunPacketSimulation();
         }
 
         function toggleNodePower(nodeId) {
             snapshotRoutingTables();
-            const adj = links.filter(l => l.source === nodeId || l.target === nodeId);
-            const turnOn = isNodeAllDown(nodeId);
-            adj.forEach(l => { l.status = turnOn ? 'up' : 'down'; });
+            const turnOn = poweredOffNodes.has(nodeId);
+            if (turnOn) poweredOffNodes.delete(nodeId); else poweredOffNodes.add(nodeId);
+            refreshLinkStatuses();
             showToast(turnOn ? `已恢復 ${nodeId} 供電與所有鏈路` : `已模擬 ${nodeId} 整機斷電 (所有介面 Down)`, turnOn ? 'success' : 'error');
             hasRouteConvergenceBadge = true;
             updateRoutesTabBadge();
             renderTopology(); renderInspector(); renderRoutingTab(); renderOverviewTables();
-            if (activeSimResult) runPacketSimulation();
+            maybeRunPacketSimulation();
+        }
+
+
+        // VRRP Master/Backup 切換：以調整 priority 實現 (目標 200 / 對端 100)，CLI 與狀態表同步更新
+        function setVrrpMaster(routerId) {
+            const node = getNodeById(routerId);
+            if (!node || !node.vrrp) return;
+            const peer = getNodeById(node.vrrp.peer);
+            if (node.vrrp.priority > peer.vrrp.priority) {
+                showToast(`${routerId} 已是 VRID ${node.vrrp.vrid} 的預設 Master (Priority ${node.vrrp.priority})`, 'success');
+                return;
+            }
+            snapshotRoutingTables();
+            node.vrrp.priority = 200; node.vrrp.defaultRole = 'MASTER';
+            peer.vrrp.priority = 100; peer.vrrp.defaultRole = 'BACKUP';
+            node.role = node.role.replace(/VRRP \d+ (Master|Backup)/, `VRRP ${node.vrrp.vrid} Master`);
+            peer.role = peer.role.replace(/VRRP \d+ (Master|Backup)/, `VRRP ${peer.vrrp.vrid} Backup`);
+            const st = computeVrrpState()[routerId];
+            if (st && st.state === 'MASTER') {
+                showToast(`VRRP 切換：${routerId} 接手 VRID ${node.vrrp.vrid} Master，${peer.id} 轉 Backup (priority 200/100)`, 'success');
+            } else {
+                showToast(`已將 ${routerId} priority 設為 200，但目前狀態 ${st ? st.state : ''}，待故障恢復後自動接手 Master`, 'warn');
+            }
+            hasRouteConvergenceBadge = true;
+            updateRoutesTabBadge();
+            renderTopology(); renderInspector(); renderRoutingTab(); renderOverviewTables();
+            maybeRunPacketSimulation();
+        }
+        function resetVrrpPriorities() {
+            [['R1',200,'MASTER'],['R2',100,'BACKUP'],['R4',200,'MASTER'],['R3',100,'BACKUP']].forEach(([id,pri,role]) => {
+                const n = getNodeById(id); if (!n) return;
+                n.vrrp.priority = pri; n.vrrp.defaultRole = role;
+                n.role = n.role.replace(/VRRP \d+ (Master|Backup)/, `VRRP ${n.vrrp.vrid} ${role === 'MASTER' ? 'Master' : 'Backup'}`);
+            });
         }
 
         function restoreAllLinks() {
             snapshotRoutingTables();
-            links.forEach(l => l.status = 'up');
+            poweredOffNodes.clear(); manuallyDownLinks.clear();
+            refreshLinkStatuses();
             hasRouteConvergenceBadge = false;
             updateRoutesTabBadge();
             renderTopology(); renderInspector(); renderRoutingTab(); renderOverviewTables();
@@ -2704,18 +3123,20 @@ save configuration`;
 
         function runLabScenario(type) {
             snapshotRoutingTables();
-            links.forEach(l => l.status = 'up');
-            document.getElementById('simSource').value = 'PC1';
-            document.getElementById('simTarget').value = 'PC2';
+            poweredOffNodes.clear(); manuallyDownLinks.clear();
+            refreshLinkStatuses();
+            if (type === 'normal' && typeof faultPanelMode !== 'undefined' && faultPanelMode) toggleFaultPanel(faultPanelMode);
+            // 保留使用者已選的 Ping 來源/目的端，不再靜默重置為 PC1 → PC2
 
             if (type === 'normal') {
-                showToast('情境：全網正常 (去回程對稱走上方 vlan14)', 'success');
+                resetVrrpPriorities();
+                showToast('情境：全網正常 (VRRP priority 還原 R1/R4 Master，去回程對稱走上方 vlan14)', 'success');
             } else if (type === 'cut_v14') {
-                getLinkById('L-R1-R4').status = 'down';
+                manuallyDownLinks.add('L-R1-R4'); refreshLinkStatuses();
                 showToast('情境 ①：斷開 vlan14，OSPF 自動繞行 R1→R2→R3→R4', 'warn');
             } else if (type === 'r1_uplink_fail') {
-                getLinkById('L-R1-R4').status = 'down';
-                getLinkById('L-R1-R2').status = 'down';
+                manuallyDownLinks.add('L-R1-R4'); refreshLinkStatuses();
+                manuallyDownLinks.add('L-R1-R2'); refreshLinkStatuses();
                 if (vrrpTrackingEnabled) {
                     showToast('情境 ②：R1 雙上行全斷 + Tracking 啟用 → R1 Failed，R2 接手 Master！', 'warn');
                 } else if (!vlan10OspfPassive) {
@@ -2724,7 +3145,7 @@ save configuration`;
                     showToast('情境 ②：R1 雙上行全斷 + Tracking 停用 → R1 仍當 Master 形成黑洞！', 'error');
                 }
             } else if (type === 'r1_power_off') {
-                links.filter(l => l.source === 'R1' || l.target === 'R1').forEach(l => l.status = 'down');
+                poweredOffNodes.add('R1'); refreshLinkStatuses();
                 showToast('情境 ③：R1 整機斷電 → R2 接手 VRRP 10 Master', 'error');
             }
 
@@ -2908,6 +3329,7 @@ save configuration`;
 
         function toggleTheme() {
             const isDark = document.documentElement.classList.toggle('dark');
+            try { localStorage.setItem('exos-lab-theme', isDark ? 'dark' : 'light'); } catch (e) {}
             const c = document.getElementById('canvasContainer');
             c.classList.toggle('topology-bg-dark', isDark);
             c.classList.toggle('topology-bg-light', !isDark);
@@ -2974,6 +3396,8 @@ save configuration`;
             document.getElementById('simTarget').innerHTML = opts;
             document.getElementById('simSource').value = 'PC1';
             document.getElementById('simTarget').value = 'PC2';
+            document.getElementById('simSource').addEventListener('change', markPingResultStale);
+            document.getElementById('simTarget').addEventListener('change', markPingResultStale);
         }
 
         function swapSimEndpoints() {
@@ -3037,6 +3461,7 @@ save configuration`;
 
         function showToast(message, type = 'info') {
             const container = document.getElementById('toastContainer');
+            container.innerHTML = ''; // 只保留最新一則，避免堆疊遮住 Ping 結果/圖例
             const toast = document.createElement('div');
             const cls = type === 'success' ? 'bg-emerald-600 text-white' : (type === 'warn' ? 'bg-amber-500 text-slate-950' : (type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-800 text-white border border-slate-700'));
             toast.className = `px-3 py-1.5 rounded-lg shadow-lg text-[11.5px] font-semibold pointer-events-auto transition-all duration-300 ${cls}`;
@@ -3048,10 +3473,78 @@ save configuration`;
             }, 2800);
         }
 
+
+        // =========================================================================
+        // 10b. 逐台斷電 / 逐條斷線面板
+        // =========================================================================
+        let faultPanelMode = null;
+        let faultPanelTimer = null;
+        function scheduleFaultPanelAutoClose() {
+            clearTimeout(faultPanelTimer);
+            faultPanelTimer = setTimeout(() => { if (faultPanelMode) toggleFaultPanel(faultPanelMode); }, 3000);
+        }
+        function toggleFaultPanel(mode) {
+            const panel = document.getElementById('faultPanel');
+            clearTimeout(faultPanelTimer);
+            if (faultPanelMode === mode) { faultPanelMode = null; panel.classList.add('hidden'); if (activeSimResult) runPacketSimulation(); }
+            else { faultPanelMode = mode; panel.classList.remove('hidden'); renderFaultPanel(); scheduleFaultPanelAutoClose(); }
+            document.getElementById('btnFaultPower').setAttribute('aria-expanded', faultPanelMode === 'power');
+            document.getElementById('btnFaultLink').setAttribute('aria-expanded', faultPanelMode === 'link');
+            document.getElementById('btnFaultVrrp').setAttribute('aria-expanded', faultPanelMode === 'vrrp');
+        }
+        function renderFaultPanel() {
+            if (!faultPanelMode) return;
+            const title = document.getElementById('faultPanelTitle');
+            const box = document.getElementById('faultPanelButtons');
+            const btnCls = down => 'px-2 py-1 rounded-md font-semibold border transition ' + (down
+                ? 'bg-rose-600 text-white border-rose-600 hover:bg-emerald-600 hover:border-emerald-600'
+                : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400');
+            if (faultPanelMode === 'power') {
+                title.textContent = '⚡ 逐台斷電（按一下斷電，再按復電）';
+                document.getElementById('faultPanelHint').textContent = '紅色＝已斷電，再按一次復電；可同時斷多台自由組合。';
+                box.innerHTML = nodes.map(n => {
+                    const down = isNodeAllDown(n.id);
+                    return `<button class="${btnCls(down)}" onclick="toggleNodePower('${n.id}'); scheduleFaultPanelAutoClose()" title="${down ? '復電' : '斷電'} ${n.id}">${down ? '🔴' : '🟢'} ${n.id}${down ? ' 已斷電' : ''}</button>`;
+                }).join('');
+            } else if (faultPanelMode === 'vrrp') {
+                title.textContent = '⇄ VRRP Master/Backup 切換（點選要接手 Master 的設備）';
+                document.getElementById('faultPanelHint').textContent = '以調整 priority 實現（Master 200 / Backup 100），CLI 同步更新；按「正常」還原 R1/R4 為 Master。故障中的設備待恢復後才接手。';
+                const st = computeVrrpState();
+                const vrrpBtn = id => {
+                    const n = getNodeById(id);
+                    const cur = st[id] ? st[id].state : '';
+                    const isMaster = cur === 'MASTER';
+                    const cls = 'px-2 py-1 rounded-md font-semibold border transition ' + (isMaster
+                        ? 'bg-emerald-600 text-white border-emerald-600'
+                        : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:bg-violet-500/15 hover:text-violet-600 dark:hover:text-violet-400');
+                    return `<button class="${cls}" onclick="setVrrpMaster('${id}'); scheduleFaultPanelAutoClose()" title="將 ${id} 設為 VRID ${n.vrrp.vrid} Master">${isMaster ? '👑' : '⇄'} ${id} Master <span class="font-normal opacity-80">(${cur} · Pri ${n.vrrp.priority})</span></button>`;
+                };
+                box.innerHTML =
+                    `<span class="w-full text-slate-500 dark:text-slate-400 font-semibold">VRID 10（vlan10 · VIP .254）</span>` + vrrpBtn('R1') + vrrpBtn('R2') +
+                    `<span class="w-full text-slate-500 dark:text-slate-400 font-semibold mt-1">VRID 20（vlan20 · VIP .254）</span>` + vrrpBtn('R4') + vrrpBtn('R3');
+            } else {
+                title.textContent = '✂ 逐條斷線（按一下斷線，再按恢復）';
+                document.getElementById('faultPanelHint').textContent = '紅色＝已斷線，再按一次恢復；可同時斷多條自由組合。';
+                box.innerHTML = links.map(l => {
+                    const down = l.status !== 'up';
+                    return `<button class="${btnCls(down)}" onclick="toggleLinkStatus('${l.id}'); scheduleFaultPanelAutoClose()" title="${down ? '恢復' : '斷開'} ${l.source} ↔ ${l.target}">${down ? '🔴' : '🟢'} ${l.source}↔${l.target} ${l.vlan}${down ? ' 已斷' : ''}</button>`;
+                }).join('');
+            }
+        }
+        // 拓撲重繪時同步更新面板按鈕狀態
+        const _renderTopologyOrig = renderTopology;
+        renderTopology = function() { _renderTopologyOrig(); renderFaultPanel(); };
+
         // =========================================================================
         // 11. 啟動初始化
         // =========================================================================
         window.addEventListener('load', () => {
+            // 同步 head 早期還原的主題到畫布底色與切換按鈕文字
+            const _isDark = isDarkMode();
+            const _canvas = document.getElementById('canvasContainer');
+            _canvas.classList.toggle('topology-bg-dark', _isDark);
+            _canvas.classList.toggle('topology-bg-light', !_isDark);
+            document.getElementById('themeToggleLabel').textContent = _isDark ? '淺色' : '深色';
             initSimulatorSelects();
             renderDeviceSwitcherBar();
             renderTopology();
